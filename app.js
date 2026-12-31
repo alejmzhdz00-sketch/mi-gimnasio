@@ -19,15 +19,14 @@ const ico={
  izq:'M15 5l-7 7 7 7',der:'M9 5l7 7-7 7',aj:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',x:'M6 6l12 12M18 6L6 18',ok:'M5 13l4 4L19 7',play:'M7 4.5v15l12-7.5z',sub:'M12 19V5M6 11l6-6 6 6',baj:'M12 5v14M6 13l6 6 6-6',lap:'M4 20l1-4L16 5l3 3L8 19z',cod:'M4 6v12M8 6v12M11 6v12M15 6v12M17.5 6v12M20 6v12',
  hoy:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',entreno:'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10',comida:'M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 10v8M17 3v18',avances:'M4 20V4M4 20h16M8 15l4-5 3 3 5-7',diario:'M6 3h13v18H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M10 8h5M10 12h5'};
 const svg=n=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ico[n]}"/></svg>`;
-// Portadas dibujadas: cuatro motivos y tres fondos, siempre los mismos para el mismo nombre
+// Fotos (renders propios, ver README): según el nombre y, si no dice nada, siempre la misma para el mismo nombre
 const semilla=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
-const MOT=[
- c=>`<circle cx="50" cy="54" r="36" fill="url(#go)" stroke="#000"/><circle cx="50" cy="54" r="35" fill="none" stroke="#ffffff30" stroke-width=".8"/><circle cx="50" cy="54" r="24" fill="none" stroke="url(#${c})" stroke-width="5"/><circle cx="50" cy="54" r="11" fill="url(#me)"/><circle cx="50" cy="54" r="5" fill="#080808"/>`,
- c=>`<g transform="rotate(-32 50 52)"><rect x="26" y="47" width="48" height="10" rx="3" fill="url(#me)"/><rect x="16" y="32" width="13" height="40" rx="4" fill="url(#go)" stroke="#ffffff28" stroke-width=".7"/><rect x="71" y="32" width="13" height="40" rx="4" fill="url(#go)" stroke="#ffffff28" stroke-width=".7"/><rect x="5" y="37" width="12" height="30" rx="4" fill="url(#${c})"/><rect x="83" y="37" width="12" height="30" rx="4" fill="url(#${c})"/></g>`,
- c=>`<path d="M35 46C27 22 37 14 50 14s23 8 15 32" fill="none" stroke="url(#me)" stroke-width="8" stroke-linecap="round"/><path d="M50 37c18 0 29 12 29 26 0 11-6 20-13 25H34c-7-5-13-14-13-25 0-14 11-26 29-26z" fill="url(#go)" stroke="#ffffff28" stroke-width=".7"/><circle cx="50" cy="63" r="12" fill="url(#${c})"/>`,
- c=>`<rect x="-5" y="49" width="110" height="6" fill="url(#me)"/><rect x="17" y="18" width="12" height="68" rx="4" fill="url(#${c})"/><rect x="31" y="24" width="10" height="56" rx="4" fill="url(#go)" stroke="#ffffff28" stroke-width=".7"/><rect x="71" y="18" width="12" height="68" rx="4" fill="url(#${c})"/><rect x="59" y="24" width="10" height="56" rx="4" fill="url(#go)" stroke="#ffffff28" stroke-width=".7"/>`];
-const portada=(t,ancha)=>{const n=semilla(t),k=(n>>>3)%3;return`<svg viewBox="${ancha?'0 8 100 62':'0 0 100 100'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-60" y="-20" width="220" height="140" fill="url(#f${k})"/>${MOT[n%4](k===2?'me':'ro')}</svg>`};
-const mini=t=>`<div class="port">${portada(t)}</div>`;
+const LUCHA=[[/muay|thai|kick|mma|marcial|karate|judo|taekwondo|jiu/,'muaythai'],[/boxe/,'guantes']];
+const FOTOS={d:[...LUCHA,[/futbol|rugby|fut/,'futbol'],[/balon|basket|voley|volei/,'baloncesto'],[/tenis|padel|squash|badminton|pickle/,'tenis'],[/nata|nadar|agua|surf|piscina|water|buceo|vela|kayak|remo/,'agua'],[/crossfit|pesas|fuerza/,'kettlebell']],
+ g:[...LUCHA,[/kettlebell|pesa rusa/,'kettlebell'],[/mancuerna|curl|lateral|martillo/,'mancuerna'],[/barra|press|sentadilla|muerto|cadera/,'barra']]};
+const AZAR={d:['cronometro'],m:['manzana','shaker','huevos'],g:['mancuerna','disco','kettlebell','barra']};
+const portada=(t,k='g')=>{const n=norm(t),l=AZAR[k];return`<img src="img/${(FOTOS[k]||[]).find(([e])=>e.test(n))?.[1]||l[(semilla(t)>>>4)%l.length]}.webp" alt="">`};
+const mini=(t,k)=>`<div class="port">${portada(t,k)}</div>`;
 const linea=(v,m)=>m?`<div class="linea"><i style="width:${Math.min(100,(v||0)/m*100)}%"></i></div>`:'';
 let tT;const toast=t=>{const e=$('#toast');if(!e.showPopover)($('#dlg').open?$('#dlg'):document.body).append(e);e.textContent=t;e.hidden=false;try{e.hidePopover();e.showPopover()}catch{}clearTimeout(tT);tT=setTimeout(()=>{e.hidden=true;try{e.hidePopover()}catch{}},3200)};
 
@@ -92,7 +91,7 @@ const planDe=d=>dia(d).plan||planSem(ajEn(d),ds(d));
 const tipoDe=(a,id)=>a.tipos.find(t=>t.id===id);
 const objT=(a,id)=>({...a.obj,...Object.fromEntries(Object.entries(tipoDe(a,id)?.obj||{}).filter(([,v])=>v!=null))});
 const objDe=d=>objT(ajEn(d),planDe(d).tipo);
-const objTx=o=>[o.kcal&&f(o.kcal)+' kcal',o.p&&'P '+f(o.p),o.c&&'H '+f(o.c),o.g&&'G '+f(o.g)].filter(Boolean).join(' · ');
+const objTx=o=>[o.kcal&&f(o.kcal)+'\u00a0kcal',o.p&&'P\u00a0'+f(o.p),o.c&&'H\u00a0'+f(o.c),o.g&&'G\u00a0'+f(o.g)].filter(Boolean).join(' · ');
 const depDe=d=>dia(d).dep||[];
 const depTx=x=>[x.min&&f(x.min)+' min',x.km&&f(x.km,2)+' km'].filter(Boolean).join(' · ');
 const minDep=d=>depDe(d).length?depDe(d).reduce((t,x)=>t+(x.min||0),0):null;
@@ -126,7 +125,7 @@ const MACS=[['p','Proteína','#3987e5'],['c','Hidratos','#199e70'],['g','Grasa',
 const macD=d=>({t:suma(itemsDe(d)),o:objDe(d),n:itemsDe(d).length});
 const macTx=({t,o,n})=>n?[`${f(t.kcal)}${o.kcal?' de '+f(o.kcal):''} kcal`,...MACS.map(([k,m])=>`${m} ${f(t[k])}${o[k]?' de '+f(o[k]):''} g`)].join(', '):'nada apuntado';
 const aro=({t,o})=>{const R=44,C=2*Math.PI*R,q=k=>o[k]?t[k]/o[k]:0,arc=(v,c)=>v>0?`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${c}" stroke-width="9" stroke-dasharray="${C*Math.min(1,v)} ${C}" transform="rotate(-90 50 50)"/>`:'',K=q('kcal');
-  return`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#3a3a3a" stroke-width="9"/>${arc(K,'var(--luz)')}${arc(K-1,'#fff')}${MACS.map(([k,,c],i)=>{const x=24+i*19,H=44,v=q(k),a=Math.min(1,v)*H,z=Math.min(1,Math.max(0,v-1))*H;return`<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="${c}" fill-opacity=".22"/>${a?`<rect x="${x}" y="${72-a}" width="14" height="${a}" rx="${Math.min(2.5,a/2)}" fill="${c}"/>`:''}${z?`<rect x="${x}" y="28" width="14" height="${Math.max(3,z)}" rx="1.5" fill="#fff"/>`:''}<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="none" stroke="${c}" stroke-width="2"/>`}).join('')}</svg>`};
+  return`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="9"/>${arc(K,'var(--luz)')}${arc(K-1,'#fff')}${MACS.map(([k,,c],i)=>{const x=24+i*19,H=44,v=q(k),a=Math.min(1,v)*H,z=Math.min(1,Math.max(0,v-1))*H;return`<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="${c}" fill-opacity=".22"/>${a?`<rect x="${x}" y="${72-a}" width="14" height="${a}" rx="${Math.min(2.5,a/2)}" fill="${c}"/>`:''}${z?`<rect x="${x}" y="28" width="14" height="${Math.max(3,z)}" rx="1.5" fill="#fff"/>`:''}<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="none" stroke="${c}" stroke-width="2"/>`}).join('')}</svg>`};
 const DISCOS=[['p','Proteína','rojo',170],['c','Hidratos','azul',170],['g','Grasa','ama',145],['pasos','Pasos','verde',125],['sueno','Sueño','blanco',105]];
 const V={
 hoy(){
@@ -135,16 +134,16 @@ hoy(){
   const txt={p:f(m.p)+' g',c:f(m.c)+' g',g:f(m.g)+' g',pasos:f(val.pasos),sueno:hm(val.sueno).replace(' min','')};
   const met={p:o.p&&f(o.p)+' g',c:o.c&&f(o.c)+' g',g:o.g&&f(o.g)+' g',pasos:o.pasos&&f(o.pasos),sueno:o.sueno&&hm(o.sueno).replace(' min','')};
   const D=DISCOS.filter(x=>ve(x[0]));
-  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('irCal','hoy','Calendario de macros')}${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:42px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
+  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('irCal','hoy','Calendario de macros')}${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:62px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
    (D.length?`<div class="barra">${D.map(([k,n,c,h])=>`<button type="button" class="disco" data-a="disco" data-v="${k}" style="height:${h}px" aria-label="${n}: ${txt[k]}${met[k]?' de '+met[k]:''}"><i style="height:${o[k]&&val[k]?Math.min(100,val[k]/o[k]*100):0}%"></i></button>`).join('')}</div><div class="pies">${D.map(([k,n])=>`<div>${n}<b class="num">${txt[k]}</b>${met[k]?'de '+met[k]:''}</div>`).join('')}</div>`:'')+
    (Object.values(o).some(Boolean)?'':`<p style="margin-top:14px">${b('irMac','Poner mis macros','pri')}</p>`);
   const nR=x=>x.ejercicios.length,act=abierto(),pl=planDe(U.dia),rid=pl.rut,r=S.rutinas[rid],dh=depDe(U.dia),dp=pl.dep.filter(x=>!dh.some(y=>y.pl===x.id)),he=hechos().filter(e=>e.fecha===U.dia);
   let h='',hE='';
   if(ve('entreno'))hE=`<section><div class="fila"><h2>Entreno y deporte</h2>${b('dlg','Añadir deporte','lin','dep:')}</div>`+
     he.map(filaE).join('')+
-    (act?`<div class="vacio"><p><b>${esc(act.nombre)}</b> está a medias.</p>${b('ses','Seguir entrenando','pri',act.id)}</div>`:he.length?'':r?`<div class="hero" style="margin-bottom:10px"><div class="img">${portada(r.nombre,1)}</div><div class="fila"><div><h2>${esc(r.nombre)}</h2><p class="sub" style="color:#ddd">${nR(r)} ejercicio${nR(r)===1?'':'s'}: ${r.ejercicios.slice(0,3).map(x=>esc(S.ejercicios[x.ej]?.nombre||x.nombre)).join(', ')}${nR(r)>3?'…':''}</p></div>${U.dia===ymd()?play('empieza',rid,'Empezar '+r.nombre):''}</div></div>`:dh.length||dp.length?'':`<div class="vacio"><p>${hay(a.semana)||hay(a.plan)?'No hay rutina ni deporte previstos para este día.':'Aún no has organizado tu semana.'}</p>${b('tab','Organizar mi semana','','entreno')}</div>`)+
-    dh.map(x=>`<div class="li">${mini(x.n)}<button type="button" class="txt" data-a="dlg" data-v="dep:${x.id}"><b>${esc(x.n)}</b><br><span class="sub">${depTx(x)}</span></button>${b('dlg',svg('ok'),'ok','dep:'+x.id,`aria-pressed="true" aria-label="${esc(x.n)} hecho. Cambiar"`)}</div>`).join('')+
-    dp.map(x=>`<div class="li">${mini(x.n)}<button type="button" class="txt" data-a="dlg" data-v="dep:p-${x.id}"><b>${esc(x.n)}</b><br><span class="sub">Previsto${x.min?', '+f(x.min)+' min':''}</span></button>${U.dia<=ymd()?b('depOk',svg('ok'),'ok',x.id,`aria-pressed="false" aria-label="Marcar ${esc(x.n)} como hecho"`):''}</div>`).join('')+`</section>`;
+    (act?`<div class="vacio"><p><b>${esc(act.nombre)}</b> está a medias.</p>${b('ses','Seguir entrenando','pri',act.id)}</div>`:he.length?'':r?`<div class="hero" style="margin-bottom:10px"><div class="img">${portada(r.nombre)}</div><div class="fila"><div><h2>${esc(r.nombre)}</h2><p class="sub" style="color:#ddd">${nR(r)} ejercicio${nR(r)===1?'':'s'}: ${r.ejercicios.slice(0,3).map(x=>esc(S.ejercicios[x.ej]?.nombre||x.nombre)).join(', ')}${nR(r)>3?'…':''}</p></div>${U.dia===ymd()?play('empieza',rid,'Empezar '+r.nombre):''}</div></div>`:dh.length||dp.length?'':`<div class="vacio"><p>${hay(a.semana)||hay(a.plan)?'No hay rutina ni deporte previstos para este día.':'Aún no has organizado tu semana.'}</p>${b('tab','Organizar mi semana','','entreno')}</div>`)+
+    dh.map(x=>`<div class="li">${mini(x.n,'d')}<button type="button" class="txt" data-a="dlg" data-v="dep:${x.id}"><b>${esc(x.n)}</b><br><span class="sub">${depTx(x)}</span></button>${b('dlg',svg('ok'),'ok','dep:'+x.id,`aria-pressed="true" aria-label="${esc(x.n)} hecho. Cambiar"`)}</div>`).join('')+
+    dp.map(x=>`<div class="li">${mini(x.n,'d')}<button type="button" class="txt" data-a="dlg" data-v="dep:p-${x.id}"><b>${esc(x.n)}</b><br><span class="sub">Previsto${x.min?', '+f(x.min)+' min':''}</span></button>${U.dia<=ymd()?b('depOk',svg('ok'),'ok',x.id,`aria-pressed="false" aria-label="Marcar ${esc(x.n)} como hecho"`):''}</div>`).join('')+`</section>`;
   if(ve('registros')){const B=(t,k,v,sb,mt,mas='')=>`<div><span class="sub">${esc(t)}</span>${v==='–'?'<b class="v" style="color:var(--luz)">Apuntar</b>':`<b class="v num">${v}</b>`}${sb?`<span class="sub">${sb}</span>`:''}${mt||''}<button type="button" class="toca" data-a="dlg" data-v="${esc(k)}" aria-label="${v==='–'?`Apuntar ${esc(t)}`:`Cambiar ${esc(t)}: ${v}`}"></button>${mas}</div>`;
    h+=`<section><div class="fila"><h2>Mi día</h2>${b('dlg','Añadir registro','lin','registro:')}</div><div class="blo">
     ${B('Pasos','pasos',f(val.pasos),o.pasos?'Objetivo '+f(o.pasos):'Escribe o pega',linea(val.pasos,o.pasos))}
@@ -214,7 +213,7 @@ calendario(seg){
 macros(seg){
   const a=aj(),wd=ds(ymd());
   return[seg+`<h1>Mis macros</h1><p class="sub" style="margin-top:4px">Toca un día para elegir su rutina de macros.</p><div style="margin-top:8px">${DIAS.map((n,i)=>{const t=tipoDe(a,a.plan[i]?.tipo),o=objTx(objT(a,t?.id));return`<div class="li dsem ${i===wd?'hoy':''}"><b aria-hidden="true">${n==='Miércoles'?'X':n[0]}</b>${b('dlg',`<b>${n}</b>${i===wd?'<span class="sub"> · Hoy</span>':''}<br><span class="sub" style="color:${t?'#fff':'var(--luz)'}">${t?esc(t.n):'Elegir rutina'}</span>${o?`<br><span class="sub num">${o}</span>`:''}`,'txt','semMac:'+i)}${svg('der')}</div>`}).join('')}</div>`,
-  `<section><div class="fila"><h2>Mis rutinas de macros</h2>${b('dlg','Nueva rutina','lin','tipo:')}</div>${a.tipos.length?`<div class="tapas">${a.tipos.map(t=>{const d=DIAS.map((n,i)=>a.plan[i]?.tipo===t.id&&(n==='Miércoles'?'X':n[0])).filter(Boolean).join(' '),o=objT(a,t.id);return`<div class="tapa"><div class="img">${portada(t.n)}</div><button type="button" class="toca" data-a="dlg" data-v="tipo:${t.id}" aria-label="Editar ${esc(t.n)}"></button><button type="button" class="txt" data-a="dlg" data-v="tipo:${t.id}"><b>${esc(t.n)}</b><br><span class="sub">${hay(t.obj)?o.kcal?f(o.kcal)+' kcal':'Con macros':'Sin macros aún'}${d?' · '+d:''}</span><br><span class="sub">Editar</span></button></div>`}).join('')}</div>`:`<div class="vacio"><p>Crea una por cada clase de día: descanso, pierna, torso…</p>${b('dlg','Crear mi primera rutina','pri','tipo:')}</div>`}</section>
+  `<section><div class="fila"><h2>Mis rutinas de macros</h2>${b('dlg','Nueva rutina','lin','tipo:')}</div>${a.tipos.length?`<div class="tapas">${a.tipos.map(t=>{const d=DIAS.map((n,i)=>a.plan[i]?.tipo===t.id&&(n==='Miércoles'?'X':n[0])).filter(Boolean).join(' '),o=objT(a,t.id);return`<div class="tapa"><div class="img">${portada(t.n,'m')}</div><button type="button" class="toca" data-a="dlg" data-v="tipo:${t.id}" aria-label="Editar ${esc(t.n)}"></button><button type="button" class="txt" data-a="dlg" data-v="tipo:${t.id}"><b>${esc(t.n)}</b><br><span class="sub">${hay(t.obj)?o.kcal?f(o.kcal)+' kcal':'Con macros':'Sin macros aún'}${d?' · '+d:''}</span><br><span class="sub">Editar</span></button></div>`}).join('')}</div>`:`<div class="vacio"><p>Crea una por cada clase de día: descanso, pierna, torso…</p>${b('dlg','Crear mi primera rutina','pri','tipo:')}</div>`}</section>
   <section><div class="fila"><h2>Objetivos generales</h2>${b('dlg','Cambiar','lin','objetivos')}</div><p class="sub">Se usan en los días sin rutina y en lo que una rutina deje vacío.</p><p class="caja num" style="margin-top:12px;white-space:normal">${objTx(a.obj)||'<span class="sub">Sin poner.</span>'}</p></section>`];
 },
 avances(){
@@ -288,8 +287,8 @@ function traza(el,o){
   let s=`<line x1="0" x2="${W}" y1="${B}" y2="${B}" stroke="var(--line)"/>`;
   const ob=ms.flatMap((v,i)=>{if(!v||v===ms[i-1])return[];let n=1;while(ms[i+n]===v)n++;return`M${6+i*dA} ${Y(v)}h${n*dA}`});
   if(ob.length)s+=`<path d="${ob.join('')}" fill="none" stroke="var(--sub)" stroke-width="1.5"${ob.length===1?' stroke-dasharray="4 4"':''}/>`;
-  if(o.tipo==='barras'){const w=Math.max(1.5,Math.min(24,dA-2));s+=o.pts.map((p,i)=>{const y=Y(p.y),r=Math.min(4,w/2,(B-y));return`<path data-i="${i}" fill="var(${o.c})" d="M${X(p.x)-w/2} ${B}V${y+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${B}z"/>`}).join('')}
-  else s+=`<polyline fill="none" stroke="var(${o.c})" stroke-width="2" stroke-linejoin="round" points="${o.pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`+o.pts.map((p,i)=>`<circle data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${o.pts.length>60?2.5:4}" fill="var(${o.c})" stroke="var(--soft)" stroke-width="${o.pts.length>60?0:2}"/>`).join('');
+  if(o.tipo==='barras'){const w=Math.max(1.5,Math.min(24,dA-2));s+=o.pts.map((p,i)=>{const y=Y(p.y),r=Math.min(4,w/2,(B-y));return`<path data-i="${i}" fill="url(#gb)" d="M${X(p.x)-w/2} ${B}V${y+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${B}z"/>`}).join('')}
+  else s+=(o.pts.length>1?`<path fill="url(#ga)" d="M${X(o.pts[0].x)} ${B}L${o.pts.map(p=>X(p.x)+' '+Y(p.y)).join('L')}L${X(o.pts[o.pts.length-1].x)} ${B}z"/>`:'')+`<polyline fill="none" stroke="var(${o.c})" stroke-width="2" stroke-linejoin="round" points="${o.pts.map(p=>X(p.x)+','+Y(p.y)).join(' ')}"/>`+o.pts.map((p,i)=>`<circle data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="${o.pts.length>60?2.5:4}" fill="var(${o.c})" stroke="#1d0f14" stroke-width="${o.pts.length>60?0:2}"/>`).join('');
   s+=`<line class="cur" y1="${ar}" y2="${B}" stroke="var(--ink)" visibility="hidden"/><text x="0" y="${H-6}">${corta(des)}</text><text x="${W}" y="${H-6}" text-anchor="end">Hoy</text>`;
   el.innerHTML=s;const le=$('#le'+el.dataset.g);
   const pone=i=>{const p=o.pts[i];le.textContent=`${corta(p.x)}: ${o.fmt(p.y)}${mt(p.x)?` (objetivo ${o.fmt(mt(p.x))})`:''}`;return p};
@@ -302,13 +301,13 @@ function traza(el,o){
 let sucio=false;
 function pinta(){
   if(modo==='cargando')return;sucio=false;obs?.disconnect();
-  const[c,m,fin]=V[U.tab]();$('#cab').innerHTML=`<div class="w">${c}</div>`;$('#vista').innerHTML=m;
+  const[c,m,fin]=V[U.tab]();document.body.dataset.v=U.tab==='entreno'&&U.ses?'sesion':U.tab;$('#cab').innerHTML=`<div class="w">${c}</div>`;$('#vista').innerHTML=m;
   $('#nav').innerHTML=TABS.map(([k,n])=>b('tab',svg(k)+n,'',k,U.tab===k?'aria-current="page"':'')).join('');fin?.();
 }
 const ocupado=()=>$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 const pintaSiPuede=()=>ocupado()?sucio=true:pinta();
 addEventListener('focusout',()=>setTimeout(()=>sucio&&!ocupado()&&pinta(),50));
-const ve=t=>{vuelca();U.tab=t;pinta();scrollTo(0,0)};
+const ve=t=>{vuelca();U.tab=t;pinta();scrollTo(0,0);if(matchMedia('(prefers-reduced-motion:no-preference)').matches)for(const e of[$('#cab .w'),$('#vista')])e?.animate?.([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})};
 setInterval(()=>{const h=ymd();if(h!==hoyVisto){if(U.dia===hoyVisto)U.dia=h;hoyVisto=h;pintaSiPuede()}},30000);
 
 /* ───────── ventanas ───────── */
@@ -325,7 +324,7 @@ const dGrupos=()=>`<datalist id="grs">${grupos().map(g=>`<option value="${esc(g)
 const sTipo=v=>`<label for="eT">Qué se apunta en cada serie<select id="eT">${Object.entries(TIPOS).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
 let R=null,RC=null; // borrador de rutina y copia para duplicar
 let P=null; // borrador de deportes previstos
-const DEPS=['Baloncesto','Boxeo','Caminar','Ciclismo','Correr','Crossfit','Fútbol','Natación','Pádel','Pilates','Senderismo','Tenis','Yoga'];
+const DEPS=['Baloncesto','Boxeo','Caminar','Ciclismo','Correr','Crossfit','Fútbol','Kickboxing','Muay Thai','Natación','Pádel','Pilates','Senderismo','Tenis','Yoga'];
 const dDep=()=>{const u=new Map();for(const x of [...Object.values(S.dias).flatMap(d=>d.dep||[]),...Object.values(aj().plan).flatMap(p=>p?.dep||[]),...DEPS.map(n=>({n}))])if(!u.has(norm(x.n)))u.set(norm(x.n),x.n);return`<datalist id="dps">${[...u.values()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`};
 const pPinta=()=>{$('#wL').innerHTML=P.map((x,i)=>`<div class="fila" style="align-items:flex-end"><div>${campo('pn'+i,'Deporte',x.n,'list="dps" data-p="n" placeholder="Natación"')}</div><div style="flex:0 0 84px">${campo('pm'+i,'Minutos',x.min,'inputmode="numeric" data-p="min"')}</div>${bi('pQuita','x','Quitar deporte',i)}</div>`).join('')};
 const planVer=()=>{const a=aj(),t=val('wT');$('#wO').textContent=objTx(objT(a,t))||'Sin objetivos puestos todavía.';$('#wM').textContent=t?'Editar esta rutina de macros':'Crear rutina de macros nueva';if($('#wB'))$('#wB').textContent=val('wR')?'Editar sus ejercicios':'Crear rutina nueva'};
