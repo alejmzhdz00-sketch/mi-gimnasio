@@ -80,7 +80,7 @@ const orden=o=>Object.keys(o).sort().map(k=>[k,o[k]]);
 
 const MOM=[['des','Desayuno'],['alm','Media mañana'],['com','Comida'],['mer','Merienda'],['cen','Cena']].map(([id,n])=>({id,n}));
 const TDIA=[['des','Descanso'],['pie','Pierna'],['tor','Torso']].map(([id,n])=>({id,n,obj:{}}));
-// semana[0-6]: rutina de cada día. plan[0-6]: tipo de día y deportes. hist: cómo estaba todo antes de cada cambio
+// tipos: rutinas de macros. semana[0-6]: rutina de ejercicios de cada día. plan[0-6]: rutina de macros y deportes. hist: cómo estaba todo antes de cada cambio
 const aj=()=>({momentos:MOM,semana:{},obj:{},tipos:TDIA,plan:{},hist:[],registros:[],ocultos:[],...S.ajustes.yo});
 const HK=['obj','tipos','plan','semana'],hay=o=>Object.values(o||{}).some(v=>v!=null&&v!=='');
 const ajPon=o=>{const a=aj(),n={...a,...o},ay=mas(ymd(),-1),j=x=>JSON.stringify(HK.map(k=>x[k])),u=a.hist[a.hist.length-1];
@@ -111,7 +111,7 @@ const ejLista=()=>Object.entries(S.ejercicios).map(([id,e])=>({id,...e})).sort((
 const rutLista=()=>Object.entries(S.rutinas).map(([id,e])=>({id,...e})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 
 /* ───────── vistas ───────── */
-const U={tab:'hoy',dia:ymd(),ses:null,rango:30,gEj:'',gMet:'max',busca:''};
+const U={tab:'hoy',com:'dia',dia:ymd(),ses:null,rango:30,gEj:'',gMet:'max',busca:''};
 let hoyVisto=ymd();
 const TABS=[['hoy','Hoy'],['entreno','Entreno'],['comida','Comida'],['avances','Avances'],['diario','Diario']];
 const b=(a,t,cl='',v='',extra='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${cl}" ${extra}>${t}</button>`;
@@ -120,7 +120,7 @@ const navDia=()=>`<div class="fila">${bi('dia','izq','Día anterior',-1)}<div st
 const play=(a,v,l)=>b(a,svg('play'),'play',v,`aria-label="${esc(l)}"`);
 const cabT=(t,s='')=>`<div class="fila"><div><h1>${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div>${bi('ajustes','aj','Ajustes')}</div>`;
 
-const pildora=()=>{const t=tipoDe(ajEn(U.dia),planDe(U.dia).tipo);return`<div style="text-align:center;margin-top:6px">${b('dlg',`${t?esc(t.n):'Sin tipo de día'}<span class="sub"> · ${dia(U.dia).plan?'solo este día':'Cambiar'}</span>`,'pil','hoyPlan',`aria-label="Tipo de día: ${t?esc(t.n):'sin poner'}. Cambiar este día"`)}</div>`};
+const pildora=()=>{const t=tipoDe(ajEn(U.dia),planDe(U.dia).tipo);return`<div style="text-align:center;margin-top:6px">${b('dlg',`${t?'Macros: '+esc(t.n):'Sin rutina de macros'}<span class="sub"> · ${dia(U.dia).plan?'solo este día':'Cambiar'}</span>`,'pil','hoyPlan',`aria-label="Rutina de macros: ${t?esc(t.n):'sin poner'}. Cambiar este día"`)}</div>`};
 const DISCOS=[['p','Proteína','rojo',170],['c','Hidratos','azul',170],['g','Grasa','ama',145],['pasos','Pasos','verde',125],['sueno','Sueño','blanco',105]];
 const V={
 hoy(){
@@ -131,7 +131,7 @@ hoy(){
   const D=DISCOS.filter(x=>ve(x[0]));
   const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:42px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
    (D.length?`<div class="barra">${D.map(([k,n,c,h])=>`<button type="button" class="disco" data-a="disco" data-v="${k}" style="height:${h}px" aria-label="${n}: ${txt[k]}${met[k]?' de '+met[k]:''}"><i style="height:${o[k]&&val[k]?Math.min(100,val[k]/o[k]*100):0}%"></i></button>`).join('')}</div><div class="pies">${D.map(([k,n])=>`<div>${n}<b class="num">${txt[k]}</b>${met[k]?'de '+met[k]:''}</div>`).join('')}</div>`:'')+
-   (Object.values(o).some(Boolean)?'':`<p style="margin-top:14px">${b('dlg','Poner mis objetivos','pri','objetivos')}</p>`);
+   (Object.values(o).some(Boolean)?'':`<p style="margin-top:14px">${b('irMac','Poner mis macros','pri')}</p>`);
   const nR=x=>x.ejercicios.length,act=abierto(),pl=planDe(U.dia),rid=pl.rut,r=S.rutinas[rid],dh=depDe(U.dia),dp=pl.dep.filter(x=>!dh.some(y=>y.pl===x.id)),he=hechos().filter(e=>e.fecha===U.dia);
   let h='',hE='';
   if(ve('entreno'))hE=`<section><div class="fila"><h2>Entreno y deporte</h2>${b('dlg','Añadir deporte','lin','dep:')}</div>`+
@@ -153,9 +153,9 @@ entreno(){
   if(U.ses&&S.entrenos[U.ses])return V.sesion();
   const a=aj(),h=ymd(),lun=mas(h,-ds(h)),he=hechos(),act=abierto();
   const nEj=ejLista().length,R=rutLista();
-  return[cabT('Entreno')+`<h2 style="margin:18px 0 4px">Mi semana</h2><p class="sub">Toca un día para poner sus objetivos, su rutina y sus deportes.</p><div style="margin-top:8px">${DIAS.map((n,i)=>{const fe=mas(lun,i),p=planSem(a,i),t=tipoDe(a,p.tipo),r=S.rutinas[p.rut],e=he.some(e=>e.fecha===fe)||depDe(fe).length;
-   const l=[t?.n,r?.nombre,...p.dep.map(x=>x.n+(x.min?' '+x.min+' min':''))].filter(Boolean),o=objTx(objT(a,p.tipo));
-   return`<div class="li dsem ${fe===h?'hoy':''} ${e?'hecho':''}"><b aria-hidden="true">${n==='Miércoles'?'X':n[0]}</b>${b('dlg',`<b>${n}</b>${fe===h?'<span class="sub"> · Hoy</span>':''}<br><span class="sub" style="color:${l.length?'#fff':''}">${esc(l.join(' · '))||'Sin organizar'}</span>${o?`<br><span class="sub num">${o}</span>`:''}`,'txt','semana:'+i,e?`aria-description="Hecho esta semana"`:'')}${svg('der')}</div>`}).join('')}</div>`,
+  return[cabT('Entreno')+`<h2 style="margin:18px 0 4px">Mi semana</h2><p class="sub">Toca un día para poner su rutina, sus deportes y sus macros.</p><div style="margin-top:8px">${DIAS.map((n,i)=>{const fe=mas(lun,i),p=planSem(a,i),t=tipoDe(a,p.tipo),r=S.rutinas[p.rut],e=he.some(e=>e.fecha===fe)||depDe(fe).length;
+   const l=[r?.nombre,...p.dep.map(x=>x.n+(x.min?' '+x.min+' min':''))].filter(Boolean),o=objTx(objT(a,p.tipo));
+   return`<div class="li dsem ${fe===h?'hoy':''} ${e?'hecho':''}"><b aria-hidden="true">${n==='Miércoles'?'X':n[0]}</b>${b('dlg',`<b>${n}</b>${fe===h?'<span class="sub"> · Hoy</span>':''}<br><span class="sub" style="color:${l.length?'#fff':''}">${esc(l.join(' · '))||'Sin rutina ni deporte'}</span>${t||o?`<br><span class="sub num">${[t&&'Macros '+esc(t.n),o].filter(Boolean).join(': ')}</span>`:''}`,'txt','semana:'+i,e?`aria-description="Hecho esta semana"`:'')}${svg('der')}</div>`}).join('')}</div>`,
   (act?`<section class="vacio"><p><b>${esc(act.nombre)}</b> está a medias.</p>${b('ses','Seguir entrenando','pri',act.id)}</section>`:'')+
   `<section><div class="fila"><h2>Mis rutinas</h2>${nEj?b('dlg','Nueva rutina','lin','rutina:'):''}</div>${
    !nEj?`<div class="vacio"><h3>Empieza por tus ejercicios</h3><p>Escribe los que haces en tu gimnasio. Después los agrupas en rutinas y eliges los días.</p>${b('dlg','Añadir mis ejercicios','pri','varios')}</div>`:
@@ -177,12 +177,20 @@ sesion(){
   `<div class="pila">${b('dlg','Añadir ejercicio','todo','sesEj')}${e.nota?`<p style="white-space:pre-wrap">${esc(e.nota)}</p>`:''}${e.fin?b('dlg','Borrar este entreno','lin','borraSes'):b('dlg','Terminar entreno','pri todo','terminar')+b('dlg','Descartar entreno','lin gris','borraSes')}</div>`];
 },
 comida(){
-  const a=aj(),o=objDe(U.dia),L=itemsDe(U.dia),t=suma(L);
+  const seg=`<div class="seg" style="margin:0 0 16px" role="group" aria-label="Qué ver">${[['dia','Mi día'],['plan','Mis macros']].map(([k,n])=>b('com',n,'',k,`style="flex:1" aria-pressed="${U.com===k}"`)).join('')}</div>`;
+  if(U.com==='plan')return V.macros(seg);
+  const a=aj(),o=objDe(U.dia),tm=tipoDe(ajEn(U.dia),planDe(U.dia).tipo)?.com,L=itemsDe(U.dia),t=suma(L);
   const con=a.momentos.map(m=>[m,L.filter(x=>x.m===m.id)]);const otros=L.filter(x=>!a.momentos.some(m=>m.id===x.m));if(otros.length)con.push([{id:'',n:'Otros'},otros]);
   const mac=[['kcal','kcal',''],['p','proteína',' g'],['c','hidratos',' g'],['g','grasa',' g']];
-  return[navDia()+pildora()+`<div class="macro" style="margin-top:14px">${mac.map(([k,n,u])=>`<div><b class="num">${f(t[k])}${u}</b>${n}${o[k]?`<br>${(t[k]<=o[k]?'quedan<br>':'de más<br>')+f(Math.abs(o[k]-t[k]))}`:''}${linea(t[k],o[k])}</div>`).join('')}</div>`+(o.kcal||o.p?'':`<p style="margin-top:12px">${b('dlg','Poner mis objetivos','','objetivos')}</p>`),
-  con.map(([m,l])=>{const s=suma(l),ay=!l.length&&itemsDe(mas(U.dia,-1)).some(x=>x.m===m.id);return`<section class="caja" style="margin-bottom:0"><div class="fila"><div><h2>${esc(m.n)}</h2>${l.length?`<p class="sub num">${f(s.kcal)} kcal · P ${f(s.p)} · H ${f(s.c)} · G ${f(s.g)}</p>`:''}</div>${ay?b('repite','Como ayer','lin gris',m.id):''}${m.id?b('dlg','Añadir','','comer:'+m.id):''}</div>${l.map(x=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="item:${x.id}"><b>${esc(x.n)}</b>${x.gr!=null?' '+f(x.gr,1)+'\u00a0g':''}<br><span class="sub num">P ${f(x.p,1)} · H ${f(x.c,1)} · G ${f(x.g,1)}</span></button><span class="num">${f(x.kcal)} kcal</span></div>`).join('')}</section>`}).join('')+
+  return[seg+navDia()+pildora()+`<div class="macro" style="margin-top:14px">${mac.map(([k,n,u])=>`<div><b class="num">${f(t[k])}${u}</b>${n}${o[k]?`<br>${(t[k]<=o[k]?'quedan<br>':'de más<br>')+f(Math.abs(o[k]-t[k]))}`:''}${linea(t[k],o[k])}</div>`).join('')}</div>`+(o.kcal||o.p?'':`<p style="margin-top:12px">${b('com','Poner mis macros','','plan')}</p>`),
+  con.map(([m,l])=>{const s=suma(l),q=tm?.[m.id],de=k=>q?.[k]!=null?' de '+f(q[k]):'',ay=!l.length&&itemsDe(mas(U.dia,-1)).some(x=>x.m===m.id);return`<section class="caja" style="margin-bottom:0"><div class="fila"><div><h2>${esc(m.n)}</h2>${l.length||q?`<p class="sub num" style="white-space:normal">${l.length?f(s.kcal)+' kcal · ':''}P ${f(s.p)}${de('p')} · H ${f(s.c)}${de('c')} · G ${f(s.g)}${de('g')}</p>`:''}</div>${ay?b('repite','Como ayer','lin gris',m.id):''}${m.id?b('dlg','Añadir','','comer:'+m.id):''}</div>${l.map(x=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="item:${x.id}"><b>${esc(x.n)}</b>${x.gr!=null?' '+f(x.gr,1)+'\u00a0g':''}<br><span class="sub num">P ${f(x.p,1)} · H ${f(x.c,1)} · G ${f(x.g,1)}</span></button><span class="num">${f(x.kcal)} kcal</span></div>`).join('')}</section>`}).join('')+
   `<section style="margin-top:34px"><div class="fila"><h2>Mis alimentos</h2><div style="flex:none">${b('dlg','Escanear','lin','escanea:')}${b('dlg','Nuevo','lin','alimento:')}</div></div>${Object.entries(S.alimentos).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([id,x])=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="alimento:${id}"><b>${esc(x.n)}</b><br><span class="sub num">Por 100 g: ${f(x.kcal)} kcal · P ${f(x.p,1)} · H ${f(x.c,1)} · G ${f(x.g,1)}</span></button></div>`).join('')||'<p class="sub">Copia la etiqueta de lo que compras y lo tendrás siempre a mano.</p>'}</section>`];
+},
+macros(seg){
+  const a=aj(),wd=ds(ymd());
+  return[seg+`<h1>Mis macros</h1><p class="sub" style="margin-top:4px">Toca un día para elegir su rutina de macros.</p><div style="margin-top:8px">${DIAS.map((n,i)=>{const t=tipoDe(a,a.plan[i]?.tipo),o=objTx(objT(a,t?.id));return`<div class="li dsem ${i===wd?'hoy':''}"><b aria-hidden="true">${n==='Miércoles'?'X':n[0]}</b>${b('dlg',`<b>${n}</b>${i===wd?'<span class="sub"> · Hoy</span>':''}<br><span class="sub" style="color:${t?'#fff':'var(--luz)'}">${t?esc(t.n):'Elegir rutina'}</span>${o?`<br><span class="sub num">${o}</span>`:''}`,'txt','semMac:'+i)}${svg('der')}</div>`}).join('')}</div>`,
+  `<section><div class="fila"><h2>Mis rutinas de macros</h2>${b('dlg','Nueva rutina','lin','tipo:')}</div>${a.tipos.length?`<div class="tapas">${a.tipos.map(t=>{const d=DIAS.map((n,i)=>a.plan[i]?.tipo===t.id&&(n==='Miércoles'?'X':n[0])).filter(Boolean).join(' '),o=objT(a,t.id);return`<div class="tapa"><div class="img">${portada(t.n)}</div><button type="button" class="toca" data-a="dlg" data-v="tipo:${t.id}" aria-label="Editar ${esc(t.n)}"></button><button type="button" class="txt" data-a="dlg" data-v="tipo:${t.id}"><b>${esc(t.n)}</b><br><span class="sub">${hay(t.obj)?o.kcal?f(o.kcal)+' kcal':'Con macros':'Sin macros aún'}${d?' · '+d:''}</span><br><span class="sub">Editar</span></button></div>`}).join('')}</div>`:`<div class="vacio"><p>Crea una por cada clase de día: descanso, pierna, torso…</p>${b('dlg','Crear mi primera rutina','pri','tipo:')}</div>`}</section>
+  <section><div class="fila"><h2>Objetivos generales</h2>${b('dlg','Cambiar','lin','objetivos')}</div><p class="sub">Se usan en los días sin rutina y en lo que una rutina deje vacío.</p><p class="caja num" style="margin-top:12px;white-space:normal">${objTx(a.obj)||'<span class="sub">Sin poner.</span>'}</p></section>`];
 },
 avances(){
   const h=ymd(),des=mas(h,1-U.rango),he=hechos();
@@ -226,8 +234,8 @@ ajustes(){
   const a=aj(),o=a.obj,ve=[...DISCOS.map(x=>[x[0],'Disco de '+x[1].toLowerCase()]),['entreno','Entreno y deporte'],['registros','Pasos, sueño, peso y registros'],['notas','Diario']];
   const ob=[['kcal','Calorías',x=>f(x)+' kcal'],['p','Proteína',x=>f(x)+' g'],['c','Hidratos',x=>f(x)+' g'],['g','Grasa',x=>f(x)+' g'],['pasos','Pasos',x=>f(x)],['sueno','Sueño',hm],['peso','Peso',x=>f(x,1)+' kg']];
   return[`<div class="fila">${bi('ajSal','izq','Volver')}<div style="flex:1"><h1>Ajustes</h1></div></div>`,
-  `<section><div class="fila"><h2>Mis tipos de día</h2>${b('dlg','Nuevo','lin','tipo:')}</div><p class="sub">Cada tipo tiene sus propios objetivos. Después eliges qué tipo es cada día de la semana.</p>${a.tipos.map(t=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="tipo:${t.id}"><b>${esc(t.n)}</b><br><span class="sub num">${hay(t.obj)?objTx(objT(a,t.id))||'Con objetivos propios':'Usa los objetivos generales'}</span></button>${svg('der')}</div>`).join('')}</section>
-  <section><div class="fila"><h2>Objetivos generales</h2>${b('dlg','Cambiar','lin','objetivos')}</div><p class="sub" style="margin-bottom:12px">Para los días sin tipo y para lo que un tipo deje vacío.</p><table class="caja" style="border-collapse:separate;border-spacing:0">${ob.map(([k,n,g])=>`<tr><td>${n}<td>${o[k]?g(o[k]):'Sin poner'}</tr>`).join('')}</table></section>
+  `<section><h2>Macros de cada día</h2><p class="sub" style="margin:4px 0 12px">Tus rutinas de macros y tu semana están en Comida.</p>${b('irMac','Abrir mis macros','todo')}</section>
+  <section><div class="fila"><h2>Objetivos generales</h2>${b('dlg','Cambiar','lin','objetivos')}</div><p class="sub" style="margin-bottom:12px">Para los días sin rutina de macros y para lo que una rutina deje vacío.</p><table class="caja" style="border-collapse:separate;border-spacing:0">${ob.map(([k,n,g])=>`<tr><td>${n}<td>${o[k]?g(o[k]):'Sin poner'}</tr>`).join('')}</table></section>
   <section><div class="fila"><h2>Mis comidas del día</h2>${b('dlg','Añadir','lin','momento:')}</div>${a.momentos.map((m,i)=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="momento:${m.id}"><b>${esc(m.n)}</b></button>${i?bi('momSube','sub','Subir '+m.n,i):''}</div>`).join('')}</section>
   <section><div class="fila"><h2>Mis registros</h2>${b('dlg','Añadir','lin','registro:')}</div>${a.registros.map(r=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="registro:${r.id}"><b>${esc(r.n)}</b><br><span class="sub">${esc(r.u)}${r.meta?', objetivo '+f(r.meta,2):''}</span></button></div>`).join('')||'<p class="sub">Lo que quieras seguir cada día: agua, cintura, creatina, cardio…</p>'}</section>
   <section><h2>Qué ver en Hoy</h2>${ve.map(([k,n])=>`<label class="chk"><input type="checkbox" data-ver="${k}" id="ver-${k}" ${a.ocultos.includes(k)?'':'checked'}>${n}</label>`).join('')}</section>
@@ -295,13 +303,18 @@ let P=null; // borrador de deportes previstos
 const DEPS=['Baloncesto','Boxeo','Caminar','Ciclismo','Correr','Crossfit','Fútbol','Natación','Pádel','Pilates','Senderismo','Tenis','Yoga'];
 const dDep=()=>{const u=new Map();for(const x of [...Object.values(S.dias).flatMap(d=>d.dep||[]),...Object.values(aj().plan).flatMap(p=>p?.dep||[]),...DEPS.map(n=>({n}))])if(!u.has(norm(x.n)))u.set(norm(x.n),x.n);return`<datalist id="dps">${[...u.values()].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`};
 const pPinta=()=>{$('#wL').innerHTML=P.map((x,i)=>`<div class="fila" style="align-items:flex-end"><div>${campo('pn'+i,'Deporte',x.n,'list="dps" data-p="n" placeholder="Natación"')}</div><div style="flex:0 0 84px">${campo('pm'+i,'Minutos',x.min,'inputmode="numeric" data-p="min"')}</div>${bi('pQuita','x','Quitar deporte',i)}</div>`).join('')};
-const planVer=()=>{const a=aj(),t=val('wT');$('#wO').textContent=objTx(objT(a,t))||'Sin objetivos puestos todavía.';$('#wB').textContent=val('wR')?'Editar sus ejercicios':'Crear rutina nueva'};
-const planF=p=>{const a=aj();P=copia(p.dep);return`<label for="wT">Tipo de día<select id="wT"><option value="">Sin tipo: objetivos generales</option>${a.tipos.map(t=>`<option value="${t.id}" ${t.id===p.tipo?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label><div><p class="sub" id="wO"></p>${b('diaTipo','Cambiar estos objetivos','lin')}</div>
+const planVer=()=>{const a=aj(),t=val('wT');$('#wO').textContent=objTx(objT(a,t))||'Sin objetivos puestos todavía.';$('#wM').textContent=t?'Editar esta rutina de macros':'Crear rutina de macros nueva';if($('#wB'))$('#wB').textContent=val('wR')?'Editar sus ejercicios':'Crear rutina nueva'};
+const selMac=v=>`<label for="wT">Rutina de macros<select id="wT"><option value="">Sin rutina: objetivos generales</option>${aj().tipos.map(t=>`<option value="${t.id}" ${t.id===v?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label><div><p class="sub" id="wO"></p>${b('diaTipo','','lin','','id="wM"')}</div>`;
+const planF=p=>{P=copia(p.dep);return`${selMac(p.tipo)}
  <label for="wR">Rutina de ejercicios<select id="wR"><option value="">Sin rutina</option>${rutLista().map(r=>`<option value="${r.id}" ${p.rut===r.id?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select></label><div>${b('diaRut','','lin','','id="wB"')}</div>
  <h3>Deportes</h3><div id="wL" class="pila"></div>${b('pMas','Añadir deporte','todo')}${dDep()}`};
 const planLee=()=>{const l=P.map(x=>({id:x.id,n:String(x.n||'').trim(),min:x.min===''||x.min==null?null:num(x.min)}));for(const[i,x]of l.entries()){if(Number.isNaN(x.min)){$('#pm'+i).focus();toast('Esos minutos no son un número.');return null}if(!x.n&&x.min!=null){$('#pn'+i).focus();toast('Escribe qué deporte es.');return null}}return{tipo:val('wT')||null,rut:val('wR')||null,dep:l.filter(x=>x.n)}};
 const diasChk=fn=>`<fieldset style="border:0;padding:0;margin:0"><legend class="sub">Días que toca</legend><div class="sem">${DIAS.map((n,i)=>`<label class="chk" style="flex-direction:column;gap:4px;justify-content:center"><input type="checkbox" id="rw${i}" aria-label="${n}" ${fn(i)?'checked':''}>${n==='Miércoles'?'X':n[0]}</label>`).join('')}</div></fieldset>`;
 const objF=(o,g={})=>{const c=(id,t,k)=>cn(id,t,o[k],g[k]?`placeholder="${f(g[k],2)}"`:'');return`<div class="g2">${c('oK','Calorías (kcal)','kcal')}${c('oP','Proteína (g)','p')}${c('oC','Hidratos (g)','c')}${c('oG','Grasa (g)','g')}</div><p class="sub" id="oX" hidden></p><div class="g2">${c('oS','Pasos','pasos')}${c('oH','Sueño (horas)','sueno')}`};
+const repF=c=>aj().momentos.map((m,i)=>`<div><b>${esc(m.n)}</b><div class="g3">${[['p','Proteína'],['c','Hidratos'],['g','Grasa']].map(([k,n])=>cn('k'+k+i,n,c?.[m.id]?.[k],`aria-label="${n} de ${esc(m.n)}"`)).join('')}</div></div>`).join('');
+const repLee=()=>aj().momentos.map((m,i)=>[m.id,...['p','c','g'].map(k=>num(val('k'+k+i)))]);
+const repSuma=()=>repLee().reduce((t,x)=>t.map((v,i)=>v+(x[i+1]||0)),[0,0,0]);
+const repVer=()=>{if(!$('#mX'))return;const t=repSuma(),o=['oP','oC','oG'].map(i=>num(val(i))),hayR=t.some(Boolean);$('#mX').textContent=hayR?'Repartido: '+['P','H','G'].map((n,i)=>`${n} ${f(t[i])}${o[i]?' de '+f(o[i]):''}`).join(' · '):'';$('#mU').hidden=!hayR};
 // Reglamento (UE) 1169/2011, anexo XIV: 4 kcal/g proteína e hidratos, 9 kcal/g grasa
 const objK=()=>{const[p,c,g]=['oP','oC','oG'].map(i=>num(val(i))),e=$('#oX');if(e.hidden=!(p!=null&&c!=null&&g!=null&&!Number.isNaN(p+c+g)))return;e.textContent=`Esos macros suman ${f(p*4+c*4+g*9)} kcal (4 por gramo de proteína y de hidratos, 9 de grasa).`};
 let A=null; // alimento elegido
@@ -318,8 +331,10 @@ const nuevaSes=x=>({ej:x.ej,nombre:S.ejercicios[x.ej]?.nombre||x.nombre,tipo:S.e
 
 // Cada ventana: t título, h contenido, ok() devuelve false si no cierra, del() borra, fin() tras pintar
 const D={
-objetivos(){const o=aj().obj;return{t:'Objetivos generales',h:`<p class="sub">Valen para los días sin tipo y para lo que un tipo de día deje vacío. Pon solo los que uses.</p>${objF(o)}${cn('oW','Peso (kg)',o.peso)}</div>`,fin:objK,ok(){const v=lee('oK','oP','oC','oG','oS','oH','oW');return v&&ajPon({obj:{kcal:v.oK,p:v.oP,c:v.oC,g:v.oG,pasos:v.oS,sueno:v.oH,peso:v.oW}})}}},
-tipo(id){const a=aj(),x=tipoDe(a,id);return{t:x?'Tipo de día':'Nuevo tipo de día',h:`${campo('yN','Nombre',x?.n,'placeholder="Pierna"')}${diasChk(i=>id&&a.plan[i]?.tipo===id)}<p class="sub">Objetivos de este tipo de día. Lo que dejes vacío usa el general${hay(a.obj)?', que ves en gris':''}.</p>${objF(x?.obj||{},a.obj)}</div>`,fin:objK,ok(){const v=lee('oK','oP','oC','oG','oS','oH');if(!v||!pide('yN','Ponle un nombre.'))return false;const n={id:id||uid(),n:val('yN'),obj:{kcal:v.oK,p:v.oP,c:v.oC,g:v.oG,pasos:v.oS,sueno:v.oH}},plan={...a.plan};DIAS.forEach((_,d)=>{const t=plan[d]?.tipo;if($('#rw'+d).checked)plan[d]={dep:[],...plan[d],tipo:n.id};else if(t===n.id)plan[d]={...plan[d],tipo:null}});return ajPon({plan,tipos:x?a.tipos.map(t=>t.id===id?n:t):[...a.tipos,n]})},delT:'Los días que lo usan pasarán a los objetivos generales.',del:x&&(()=>{const plan={};for(const d in a.plan)plan[d]=a.plan[d]?.tipo===id?{...a.plan[d],tipo:null}:a.plan[d];ajPon({plan,tipos:a.tipos.filter(t=>t.id!==id)})})}},
+objetivos(){const o=aj().obj;return{t:'Objetivos generales',h:`<p class="sub">Valen para los días sin rutina de macros y para lo que una rutina deje vacío. Pon solo los que uses.</p>${objF(o)}${cn('oW','Peso (kg)',o.peso)}</div>`,fin:objK,ok(){const v=lee('oK','oP','oC','oG','oS','oH','oW');return v&&ajPon({obj:{kcal:v.oK,p:v.oP,c:v.oC,g:v.oG,pasos:v.oS,sueno:v.oH,peso:v.oW}})}}},
+tipo(arg){const[id,dd]=arg.split('@'),a=aj(),x=tipoDe(a,id),mo=a.momentos;return{t:x?'Rutina de macros':'Nueva rutina de macros',h:`${campo('yN','Nombre',x?.n,'placeholder="Día de pierna"')}${diasChk(i=>id&&a.plan[i]?.tipo===id||dd===String(i))}<h3>Macros del día</h3>${hay(a.obj)?'<p class="sub">Lo que dejes vacío usa tu objetivo general, que ves en gris.</p>':''}${objF(x?.obj||{},a.obj)}</div>
+ <details ${x?.com?'open':''}><summary>Repartir los macros por comidas (si quieres)</summary><div class="pila">${repF(x?.com)}<p class="sub" id="mX" role="status"></p>${b('repTotal','Usar esta suma como total del día','','','id="mU" hidden')}</div></details>${x?`<div>${b('tCopia','Duplicar para hacer una variante','lin gris')}</div>`:''}`,fin(){objK();repVer()},ok(){const v=lee('oK','oP','oC','oG','oS','oH',...mo.flatMap((_,i)=>['kp'+i,'kc'+i,'kg'+i]));if(!v||!pide('yN','Ponle un nombre.'))return false;const com=Object.fromEntries(repLee().filter(([,...q])=>q.some(z=>z!=null)).map(([m,p,c,g])=>[m,{p,c,g}])),n={id:id||uid(),n:val('yN'),obj:{kcal:v.oK,p:v.oP,c:v.oC,g:v.oG,pasos:v.oS,sueno:v.oH},com:hay(com)?com:null},plan={...a.plan};DIAS.forEach((_,d)=>{const t=plan[d]?.tipo;if($('#rw'+d).checked)plan[d]={dep:[],...plan[d],tipo:n.id};else if(t===n.id)plan[d]={...plan[d],tipo:null}});if(!ajPon({plan,tipos:x?a.tipos.map(t=>t.id===id?n:t):[...a.tipos,n]}))return false;if(dd==='hoy')diaPon({plan:{...planDe(U.dia),tipo:n.id}});return true},delT:'Los días que la usan pasarán a los objetivos generales.',del:x&&(()=>{const plan={};for(const d in a.plan)plan[d]=a.plan[d]?.tipo===id?{...a.plan[d],tipo:null}:a.plan[d];ajPon({plan,tipos:a.tipos.filter(t=>t.id!==id)})})}},
+semMac(i){const a=aj();return{t:'Macros del '+DIAS[i].toLowerCase(),h:`<p class="sub">Se repite cada ${DIAS[i].toLowerCase()}. Para cambiar solo una fecha, hazlo desde Hoy.</p>${selMac(a.plan[i]?.tipo)}`,fin:planVer,ok(){return ajPon({plan:{...a.plan,[i]:{dep:[],...a.plan[i],tipo:val('wT')||null}}})}}},
 hoyPlan(){return{t:esc(larga(U.dia)),h:`<p class="sub">Cambia solo este día. Tu semana sigue igual.</p>${planF(planDe(U.dia))}`,fin(){pPinta();planVer()},ok(){const p=planLee();return!!p&&diaPon({plan:p})},delB:'Como mi semana',delT:'Volverá a lo que marca tu semana. Toca otra vez para confirmar.',del:dia(U.dia).plan&&(()=>{const{plan,...r}=dia(U.dia);pon('dias',U.dia,r)})}},
 dep(k){const l=depDe(U.dia),x=l.find(y=>y.id===k),p=x?null:planDe(U.dia).dep.find(y=>'p-'+y.id===k),v=x||p;return{t:x||p?'Deporte':'Añadir deporte',h:`<p class="sub">${esc(larga(U.dia))}</p>${campo('hN','Deporte',v?.n,'list="dps" placeholder="Natación"')}${dDep()}<div class="g2">${cn('hM','Minutos',v?.min)}${cn('hK','Distancia (km, si quieres)',x?.km)}</div><label for="hO">Notas<textarea id="hO" rows="2" style="min-height:70px">${esc(x?.nota||'')}</textarea></label>`,okT:x?'':'Guardar como hecho',ok(){const v=lee('hM','hK');if(!v||!pide('hN','Escribe qué deporte es.')||!pide('hM','Pon los minutos.'))return false;const n={id:x?.id||uid(),pl:x?.pl||p?.id||null,n:val('hN'),min:Math.round(v.hM),km:v.hK,nota:val('hO')};return diaPon({dep:x?l.map(y=>y.id===x.id?n:y):[...l,n]})},del:x&&(()=>diaPon({dep:l.filter(y=>y.id!==x.id)}))}},
 pasos(){return{t:'Pasos',h:`${campo('xP','Pasos de este día',S.pasos[U.dia]?.n,'inputmode="numeric" placeholder="Escribe o pega el número"')}${!self.claude?.use&&navigator.clipboard?.readText?b('pega','Pegar los pasos copiados','todo'):''}
@@ -381,9 +396,9 @@ setInterval(()=>{const e=S.entrenos[U.ses];if(e&&!e.fin&&$('#pM'))$('#pM').textC
 /* ───────── acciones ───────── */
 const ses=fn=>{const s=copia(S.entrenos[U.ses]);fn(s);clearTimeout(esp['entrenos/'+U.ses]?.t);delete esp['entrenos/'+U.ses];pon('entrenos',U.ses,s)};
 const ACC={
- tab:v=>{if(v==='entreno'&&U.tab==='entreno')U.ses=null;ve(v)},dia:v=>{vuelca();U.dia=mas(U.dia,+v);pinta()},diaHoy:()=>{vuelca();U.dia=ymd();pinta()},irDia:v=>{vuelca();U.dia=v;pinta();scrollTo(0,0)},
+ tab:v=>{if(v==='entreno'&&U.tab==='entreno')U.ses=null;U.com='dia';ve(v)},dia:v=>{vuelca();U.dia=mas(U.dia,+v);pinta()},diaHoy:()=>{vuelca();U.dia=ymd();pinta()},irDia:v=>{vuelca();U.dia=v;pinta();scrollTo(0,0)},
  ajustes:()=>{U.antes=U.tab;ve('ajustes')},ajSal:()=>ve(U.antes||'hoy'),dlg:v=>ventana(v),cierra,
- disco:v=>v==='pasos'||v==='sueno'?ventana(v):ve('comida'),
+ disco:v=>v==='pasos'||v==='sueno'?ventana(v):ACC.tab('comida'),
  borra(_,e){if(e.dataset.seguro){VE.del();cierra()}else{e.dataset.seguro=1;e.textContent=VE.delB?'Confirmar':'Sí, borrar';toast(VE.delT||'Toca otra vez para borrar.')}},
  regMas:v=>{diaPon({reg:{...dia(U.dia).reg,[v]:(dia(U.dia).reg?.[v]||0)+1}});pinta()},
  empieza:v=>{if(abierto())return toast('Termina antes el entreno que tienes a medias.');const r=S.rutinas[v],id=uid();if(pon('entrenos',id,{fecha:ymd(),inicio:Date.now(),fin:null,rut:v||null,nombre:r?.nombre||'Entreno libre',nota:'',ejs:(r?.ejercicios||[]).map(nuevaSes)})){U.ses=id;ve('entreno')}},
@@ -394,7 +409,10 @@ const ACC={
  cronoMas:()=>{cF+=30000;cPinta()},cronoFin:()=>crono(0),
  pMas:()=>{P.push({id:uid(),n:'',min:null});pPinta();$('#pn'+(P.length-1)).focus()},pQuita:i=>{P.splice(i,1);pPinta()},
  diaRut(){const k=vk.startsWith('semana:')?vk.slice(7):'hoy',r=val('wR');if(VE.ok()!==false)ventana('rutina:'+r+'@'+(r?'':k))},
- diaTipo(){const t=val('wT');if(VE.ok()!==false)ventana(t?'tipo:'+t:'objetivos')},
+ diaTipo(){const k=/^sem(ana|Mac):/.test(vk)?vk.split(':')[1]:'hoy',t=val('wT');if(VE.ok()!==false)ventana('tipo:'+t+'@'+(t?'':k))},
+ repTotal(){const t=repSuma();['oP','oC','oG'].forEach((i,n)=>$('#'+i).value=f(t[n],2).replace(/\./g,''));$('#oK').value=Math.round(t[0]*4+t[1]*4+t[2]*9);objK();repVer();toast('Total puesto con la suma')},
+ tCopia(){const F=$$('#dlgF input[id]').filter(e=>e.type!=='checkbox').map(e=>[e.id,e.id==='yN'?e.value+' 2':e.value]);ventana('tipo:',{f:F});if(F.some(([i,v])=>/^k[pcg]\d/.test(i)&&v))$('#dlgF details').open=true;$('#yN').focus();toast('Copia lista: cambia lo que quieras y guarda.')},
+ com:v=>{U.com=v;pinta();scrollTo(0,0)},irMac:()=>{U.com='plan';ve('comida')},
  depOk(v){const p=planDe(U.dia).dep.find(x=>x.id===v);if(!p)return;if(!p.min)return ventana('dep:p-'+v);diaPon({dep:[...depDe(U.dia),{id:uid(),pl:p.id,n:p.n,min:p.min}]});pinta();toast(p.n+' apuntado')},
  rCopia(id){const n=val('rN');RC=copia(R);ventana('rutina:');$('#rN').value=n+' 2';DIAS.forEach((_,i)=>$('#rw'+i).checked=false);$('#rN').focus();toast('Copia lista: cambia lo que quieras y guarda.')},
  rMas(){let e=val('rE');const nu=val('rNu');if(!e&&nu){e=ejLista().find(x=>norm(x.nombre)===norm(nu))?.id;if(!e){e=uid();if(!pon('ejercicios',e,{nombre:nu,grupo:'',tipo:'kg'}))return}$('#rNu').value=''}if(!e)return toast('Elige un ejercicio o escribe uno nuevo.');const u=R[R.length-1];R.push({ej:e,nombre:S.ejercicios[e].nombre,series:u?.series||3,reps:'',descanso:u?.descanso||''});$('#rE').value='';rPinta()},
@@ -415,7 +433,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='dBusca'){U.busca=t.value;$('#dLista').innerHTML=listaDiario(norm(t.value))}
  else if(t.id==='aQ')aRes();else if(t.id==='aG')aVer();
  else if(t.dataset.p)P[+t.id.slice(2)][t.dataset.p]=t.value;
- else if(/^o[PCG]$/.test(t.id))objK();
+ else if(/^o[PCG]$|^k[pcg]\d+$/.test(t.id)){objK();repVer()}
  else if(t.dataset.r)R[+t.id.slice(2)][t.dataset.r]=t.value;
  else if(t.id==='zA'||t.id==='zL'){const h=horasDe(val('zA'),val('zL'));if(h!=null)$('#zH').value=f(h,2)}
 });
