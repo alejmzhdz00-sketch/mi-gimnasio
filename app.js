@@ -17,13 +17,14 @@ const hm=h=>{if(h==null)return'–';const m=Math.round(h*60);return Math.floor(m
 const copia=o=>JSON.parse(JSON.stringify(o));
 const ico={
  izq:'M15 5l-7 7 7 7',der:'M9 5l7 7-7 7',aj:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',x:'M6 6l12 12M18 6L6 18',ok:'M5 13l4 4L19 7',play:'M7 4.5v15l12-7.5z',sub:'M12 19V5M6 11l6-6 6 6',baj:'M12 5v14M6 13l6 6 6-6',lap:'M4 20l1-4L16 5l3 3L8 19z',cod:'M4 6v12M8 6v12M11 6v12M15 6v12M17.5 6v12M20 6v12',
- hoy:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',entreno:'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10',comida:'M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 10v8M17 3v18',avances:'M4 20V4M4 20h16M8 15l4-5 3 3 5-7',diario:'M6 3h13v18H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M10 8h5M10 12h5'};
+ hoy:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',agenda:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15h.01M12 15h.01M15 15h.01',aro:'M12 3a9 9 0 110 18 9 9 0 010-18M9 15v-3M12 15V9M15 15v-4',camp:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',entreno:'M3 12h18M6 7v10M9 5v14M15 5v14M18 7v10',comida:'M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 10v8M17 3v18',avances:'M4 20V4M4 20h16M8 15l4-5 3 3 5-7',diario:'M6 3h13v18H6zM6 3a2 2 0 00-2 2v14a2 2 0 002 2M10 8h5M10 12h5'};
 const svg=n=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ico[n]}"/></svg>`;
 // Fotos (renders propios, ver README): según el nombre y, si no dice nada, siempre la misma para el mismo nombre
 const semilla=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const LUCHA=[[/muay|thai|kick|mma|marcial|karate|judo|taekwondo|jiu/,'muaythai'],[/boxe/,'guantes']];
-const FOTOS={d:[...LUCHA,[/futbol|rugby|fut/,'futbol'],[/balon|basket|voley|volei/,'baloncesto'],[/tenis|padel|squash|badminton|pickle/,'tenis'],[/nata|nadar|agua|surf|piscina|water|buceo|vela|kayak|remo/,'agua'],[/crossfit|pesas|fuerza/,'kettlebell']],
- g:[...LUCHA,[/kettlebell|pesa rusa/,'kettlebell'],[/mancuerna|curl|lateral|martillo/,'mancuerna'],[/barra|press|sentadilla|muerto|cadera/,'barra']]};
+const CUERPO=[[/piern|cuadricep|femoral|glute|gemelo|tren inferior/,'pierna'],[/torso|pecho|pectoral|espalda|abdom|tren superior/,'torso']];
+const FOTOS={m:[...LUCHA,...CUERPO],d:[...LUCHA,[/futbol|rugby|fut/,'futbol'],[/balon|basket|voley|volei/,'baloncesto'],[/tenis|padel|squash|badminton|pickle/,'tenis'],[/nata|nadar|agua|surf|piscina|water|buceo|vela|kayak|remo/,'agua'],[/crossfit|pesas|fuerza/,'kettlebell']],
+ g:[...LUCHA,[/kettlebell|pesa rusa/,'kettlebell'],[/mancuerna|curl|lateral|martillo/,'mancuerna'],[/barra|press|sentadilla|muerto|cadera/,'barra'],...CUERPO]};
 const AZAR={d:['cronometro'],m:['manzana','shaker','huevos'],g:['mancuerna','disco','kettlebell','barra']};
 const portada=(t,k='g')=>{const n=norm(t),l=AZAR[k];return`<img src="img/${(FOTOS[k]||[]).find(([e])=>e.test(n))?.[1]||l[(semilla(t)>>>4)%l.length]}.webp" alt="">`};
 const mini=(t,k)=>`<div class="port">${portada(t,k)}</div>`;
@@ -96,6 +97,24 @@ const depDe=d=>dia(d).dep||[];
 const depTx=x=>[x.min&&f(x.min)+' min',x.km&&f(x.km,2)+' km'].filter(Boolean).join(' · ');
 const minDep=d=>depDe(d).length?depDe(d).reduce((t,x)=>t+(x.min||0),0):null;
 const dia=d=>S.dias[d]||{};
+// Cosas que hacer: viven en cada día, así van en la copia de datos
+const tarDe=d=>[...(dia(d).tareas||[])].sort((a,b)=>!!a.ok-!!b.ok||(a.h||'99').localeCompare(b.h||'99'));
+const tarPon=(d,l)=>pon('dias',d,{...dia(d),tareas:l});
+const tarPend=d=>tarDe(d).filter(x=>!x.ok).length;
+const tarHora=(d,h)=>{const x=fch(d);x.setHours(...h.split(':').map(Number),0,0);return x};
+const tarAtras=()=>Object.keys(S.dias).filter(d=>d<ymd()&&tarPend(d)).sort();
+// Una web cerrada no puede sonar ni leer Salud: lo hace un atajo que la persona crea una vez en su iPhone
+const ATAJOS={
+ pasos:{n:'Pasos gym',t:'Traer los pasos de Salud',q:'Lee en Salud tus pasos de hoy y los copia. Vuelves aquí y tocas «Pegar».',p:['Busca la acción de buscar muestras de salud. Tipo: Pasos. Fecha de inicio: es hoy.','Añade la de calcular estadísticas y elige Suma.','Añade la de copiar al portapapeles.']},
+ alarma:{n:'Alarma gym',t:'Alarmas para hoy',q:'Crea una alarma de verdad en la app Reloj. Sirve para las próximas 24 horas, porque las alarmas de Reloj no llevan fecha.',p:['Busca la acción de obtener fechas de la entrada y ponle como entrada «Entrada de atajo».','Añade la de crear una alarma y pon como hora el resultado anterior («Fechas»).']},
+ aviso:{n:'Aviso gym',t:'Avisos para otros días',q:'Crea un recordatorio con su día y su hora en la app Recordatorios, que te avisa con una notificación.',p:['Busca la acción de obtener fechas de la entrada y ponle como entrada «Entrada de atajo».','Añade la de añadir un recordatorio. Como texto, «Entrada de atajo»; como alerta, a la hora de «Fechas».']}};
+const atOk=k=>(aj().atajos||[]).includes(k);
+let AT=null; // atajo pendiente de lanzar cuando se termine de configurar
+const lanza=(k,t='')=>{if(!atOk(k)){AT={k,t};ventana('atajo:'+k);return}
+  const l=document.createElement('a');l.href='shortcuts://run-shortcut?name='+encodeURIComponent(ATAJOS[k].n)+(t?'&input=text&text='+encodeURIComponent(t):'');l.click()};
+const tarAvisa=(d,x)=>{const w=tarHora(d,x.h),m=w-Date.now();if(m<=0){toast('Esa hora ya ha pasado.');return}
+  m<864e5?lanza('alarma',x.h):lanza('aviso',`${x.t} ${d.slice(8)}/${d.slice(5,7)}/${d.slice(0,4)} ${x.h}`)};
+const filaT=(d,x)=>`<div class="li tar ${x.ok?'ok':''}">${b('tarOk',svg('ok'),'ok',d+':'+x.id,`aria-pressed="${!!x.ok}" aria-label="${x.ok?'Desmarcar':'Marcar como hecho'}: ${esc(x.t)}"`)}<button type="button" class="txt" data-a="dlg" data-v="tarea:${d}:${x.id}"><b>${esc(x.t)}</b>${x.h?`<br><span class="sub num">${esc(x.h)}</span>`:''}</button>${x.h&&!x.ok&&tarHora(d,x.h)>Date.now()?bi('tarAl','camp','Poner aviso en el iPhone: '+x.t,d+':'+x.id):''}</div>`;
 const pasosDe=d=>{const p=S.pasos[d];return p?.n??null};
 const itemsDe=d=>S.comidas[d]?.items||[];
 const suma=l=>l.reduce((a,x)=>({kcal:a.kcal+x.kcal,p:a.p+x.p,c:a.c+x.c,g:a.g+x.g}),{kcal:0,p:0,c:0,g:0});
@@ -112,7 +131,7 @@ const rutLista=()=>Object.entries(S.rutinas).map(([id,e])=>({id,...e})).sort((a,
 /* ───────── vistas ───────── */
 const U={tab:'hoy',com:'dia',mes:'',dia:ymd(),ses:null,rango:30,gEj:'',gMet:'max',busca:''};
 let hoyVisto=ymd();
-const TABS=[['hoy','Hoy'],['entreno','Entreno'],['comida','Comida'],['avances','Avances'],['diario','Diario']];
+const TABS=[['hoy','Hoy'],['entreno','Entreno'],['comida','Comida'],['avances','Avances'],['diario','Diario'],['agenda','Calendario']];
 const b=(a,t,cl='',v='',extra='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${cl}" ${extra}>${t}</button>`;
 const bi=(a,n,l,v='')=>b(a,svg(n),'ico',v,`aria-label="${esc(l)}"`);
 const navDia=()=>`<div class="fila">${bi('dia','izq','Día anterior',-1)}<div style="text-align:center"><h1 style="font-size:20px">${U.dia===ymd()?'Hoy':U.dia===mas(ymd(),-1)?'Ayer':esc(larga(U.dia))}</h1>${U.dia>=mas(ymd(),-1)?`<p class="sub">${esc(larga(U.dia))}</p>`:b('diaHoy','Volver a hoy','lin')}</div>${bi('dia','der','Día siguiente',1)}</div>`;
@@ -126,7 +145,7 @@ const macD=d=>({t:suma(itemsDe(d)),o:objDe(d),n:itemsDe(d).length});
 const macTx=({t,o,n})=>n?[`${f(t.kcal)}${o.kcal?' de '+f(o.kcal):''} kcal`,...MACS.map(([k,m])=>`${m} ${f(t[k])}${o[k]?' de '+f(o[k]):''} g`)].join(', '):'nada apuntado';
 const aro=({t,o})=>{const R=44,C=2*Math.PI*R,q=k=>o[k]?t[k]/o[k]:0,arc=(v,c)=>v>0?`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${c}" stroke-width="9" stroke-dasharray="${C*Math.min(1,v)} ${C}" transform="rotate(-90 50 50)"/>`:'',K=q('kcal');
   return`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="9"/>${arc(K,'var(--luz)')}${arc(K-1,'#fff')}${MACS.map(([k,,c],i)=>{const x=24+i*19,H=44,v=q(k),a=Math.min(1,v)*H,z=Math.min(1,Math.max(0,v-1))*H;return`<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="${c}" fill-opacity=".22"/>${a?`<rect x="${x}" y="${72-a}" width="14" height="${a}" rx="${Math.min(2.5,a/2)}" fill="${c}"/>`:''}${z?`<rect x="${x}" y="28" width="14" height="${Math.max(3,z)}" rx="1.5" fill="#fff"/>`:''}<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="none" stroke="${c}" stroke-width="2"/>`}).join('')}</svg>`};
-const DISCOS=[['p','Proteína','rojo',170],['c','Hidratos','azul',170],['g','Grasa','ama',145],['pasos','Pasos','verde',125],['sueno','Sueño','blanco',105]];
+const DISCOS=[['p','Proteína','rojo',170],['c','Hidratos','azul',170],['g','Grasa','ama',170],['pasos','Pasos','verde',170],['sueno','Sueño','blanco',170]];
 const V={
 hoy(){
   const a=aj(),o=objDe(U.dia),m=suma(itemsDe(U.dia)),d=dia(U.dia),ve=k=>!a.ocultos.includes(k);
@@ -134,7 +153,7 @@ hoy(){
   const txt={p:f(m.p)+' g',c:f(m.c)+' g',g:f(m.g)+' g',pasos:f(val.pasos),sueno:hm(val.sueno).replace(' min','')};
   const met={p:o.p&&f(o.p)+' g',c:o.c&&f(o.c)+' g',g:o.g&&f(o.g)+' g',pasos:o.pasos&&f(o.pasos),sueno:o.sueno&&hm(o.sueno).replace(' min','')};
   const D=DISCOS.filter(x=>ve(x[0]));
-  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('irCal','hoy','Calendario de macros')}${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:62px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
+  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('irCal','aro','Calendario de macros')}${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:62px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
    (D.length?`<div class="barra">${D.map(([k,n,c,h])=>`<button type="button" class="disco" data-a="disco" data-v="${k}" style="height:${h}px" aria-label="${n}: ${txt[k]}${met[k]?' de '+met[k]:''}"><i style="height:${o[k]&&val[k]?Math.min(100,val[k]/o[k]*100):0}%"></i></button>`).join('')}</div><div class="pies">${D.map(([k,n])=>`<div>${n}<b class="num">${txt[k]}</b>${met[k]?'de '+met[k]:''}</div>`).join('')}</div>`:'')+
    (Object.values(o).some(Boolean)?'':`<p style="margin-top:14px">${b('irMac','Poner mis macros','pri')}</p>`);
   const nR=x=>x.ejercicios.length,act=abierto(),pl=planDe(U.dia),rid=pl.rut,r=S.rutinas[rid],dh=depDe(U.dia),dp=pl.dep.filter(x=>!dh.some(y=>y.pl===x.id)),he=hechos().filter(e=>e.fecha===U.dia);
@@ -146,11 +165,13 @@ hoy(){
     dp.map(x=>`<div class="li">${mini(x.n,'d')}<button type="button" class="txt" data-a="dlg" data-v="dep:p-${x.id}"><b>${esc(x.n)}</b><br><span class="sub">Previsto${x.min?', '+f(x.min)+' min':''}</span></button>${U.dia<=ymd()?b('depOk',svg('ok'),'ok',x.id,`aria-pressed="false" aria-label="Marcar ${esc(x.n)} como hecho"`):''}</div>`).join('')+`</section>`;
   if(ve('registros')){const B=(t,k,v,sb,mt,mas='')=>`<div><span class="sub">${esc(t)}</span>${v==='–'?'<b class="v" style="color:var(--luz)">Apuntar</b>':`<b class="v num">${v}</b>`}${sb?`<span class="sub">${sb}</span>`:''}${mt||''}<button type="button" class="toca" data-a="dlg" data-v="${esc(k)}" aria-label="${v==='–'?`Apuntar ${esc(t)}`:`Cambiar ${esc(t)}: ${v}`}"></button>${mas}</div>`;
    h+=`<section><div class="fila"><h2>Mi día</h2>${b('dlg','Añadir registro','lin','registro:')}</div><div class="blo">
-    ${B('Pasos','pasos',f(val.pasos),o.pasos?'Objetivo '+f(o.pasos):'Escribe o pega',linea(val.pasos,o.pasos))}
+    ${B('Pasos','pasos',f(val.pasos),o.pasos?'Objetivo '+f(o.pasos):'Cuenta o apunta',linea(val.pasos,o.pasos))}
     ${B('Sueño','sueno',hm(d.sueno?.h),d.sueno?.a&&d.sueno?.l?`${esc(d.sueno.a)} a ${esc(d.sueno.l)}`:o.sueno?'Objetivo '+hm(o.sueno):'Anoche',linea(val.sueno,o.sueno))}
     ${B('Peso','peso',d.peso!=null?f(d.peso,1)+' kg':'–',o.peso?'Objetivo '+f(o.peso,1)+' kg':'')}
     ${a.registros.map(x=>B(x.n,'reg:'+x.id,d.reg?.[x.id]!=null?f(d.reg[x.id],2):'–',esc(x.u)+(x.meta?` de ${f(x.meta,2)}`:''),'',b('regMas','+1','uno',x.id,`aria-label="Sumar 1 a ${esc(x.n)}"`))).join('')}</div></section>`}
   h+=hE;
+  if(ve('tareas')){const l=tarDe(U.dia),n=U.dia===ymd()?tarAtras().reduce((t,d)=>t+tarPend(d),0):0;
+   h+=`<section><div class="fila"><h2>Cosas que hacer</h2>${b('dlg','Añadir','lin','tarea:'+U.dia+':')}</div><div class="caja lista">${l.map(x=>filaT(U.dia,x)).join('')||`<p class="sub">Nada apuntado para ${U.dia===ymd()?'hoy':'este día'}.</p>`}</div>${n?b('irAg',n===1?'Tienes 1 cosa sin hacer de otro día':`Tienes ${n} cosas sin hacer de otros días`,'lin'):''}</section>`}
   if(ve('notas'))h+=`<section><div class="fila"><h2>Diario</h2>${b('tab',d.texto?'Editar':'Escribir','lin','diario')}</div><p class="caja" style="white-space:pre-wrap">${d.texto?esc(d.texto):'<span class="sub">Nada escrito este día.</span>'}</p></section>`;
   return[cab,h];
 },
@@ -210,6 +231,17 @@ calendario(seg){
   <section><h2>Cómo se lee</h2><p class="sub" style="margin-top:6px">La rueda son las calorías: la vuelta entera es el 100\u00a0% de tu objetivo de ese día. Cada barra es un macro y se llena según lo que llevas. En blanco, lo que te pasas.</p><div class="ley">${MACS.map(([,n,c])=>`<span><i class="pt" style="background:${c}"></i>${n}</span>`).join('')}<span><i class="pt" style="background:none;border:3px solid var(--luz)"></i>Calorías</span></div></section>
   ${me?`<section><h2>Media del mes</h2><div class="blo" style="margin-top:12px">${[['Calorías',me.kcal,' kcal'],...MACS.map(([k,n])=>[n,me[k],' g'])].map(([n,v,u])=>`<div><span class="sub">${n}</span><b class="v num">${f(v/con.length)+u}</b></div>`).join('')}</div><p class="sub" style="margin-top:8px">Media de ${con.length===1?'1 día con comidas apuntadas':con.length+' días con comidas apuntadas'}.</p></section>`:''}`];
 },
+agenda(){
+  U.mes||=U.dia.slice(0,7);
+  const h=ymd(),pri=U.mes+'-01',[y,m]=U.mes.split('-').map(Number),l=Array.from({length:new Date(y,m,0).getDate()},(_,i)=>mas(pri,i)),mt=fch(pri).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const T=tarDe(U.dia),atras=tarAtras(),fut=Object.keys(S.dias).filter(d=>d>h&&d!==U.dia&&tarPend(d)).sort().slice(0,20);
+  const grupo=(d,l)=>`<p class="sub" style="margin-top:14px">${esc(larga(d))}</p>`+l.filter(x=>!x.ok).map(x=>filaT(d,x)).join('');
+  return[`<div class="fila">${bi('mes','izq','Mes anterior',-1)}<h1 style="font-size:20px;text-align:center;flex:1" aria-live="polite">${mt[0].toUpperCase()+mt.slice(1)}</h1>${bi('mes','der','Mes siguiente',1)}</div>
+   <div class="cal ag" style="margin-top:12px">${DIAS.map(n=>`<span class="sub" aria-hidden="true">${n==='Miércoles'?'X':n[0]}</span>`).join('')}${'<i></i>'.repeat(ds(pri))}${l.map(d=>{const t=tarDe(d),p=tarPend(d);return`<button type="button" data-a="calDia" data-v="${d}" class="${d===h?'hoy':''}" aria-pressed="${d===U.dia}" aria-label="${esc(larga(d))}: ${p?p+(p===1?' cosa pendiente':' cosas pendientes'):t.length?'todo hecho':'nada apuntado'}"><span class="num">${+d.slice(8)}</span><span class="pun">${t.slice(0,3).map(x=>`<i class="${x.ok?'ya':''}"></i>`).join('')}</span></button>`}).join('')}</div>${U.mes===h.slice(0,7)&&U.dia===h?'':`<div style="text-align:center">${b('agHoy','Volver a hoy','lin')}</div>`}`,
+  `<section class="caja lista" id="calD"><h2>${U.dia===h?'Hoy, ':''}${U.dia===h?esc(larga(U.dia)).toLowerCase():esc(larga(U.dia))}</h2>${T.map(x=>filaT(U.dia,x)).join('')||'<p class="sub" style="margin:8px 0">Nada apuntado.</p>'}${b('dlg','Apuntar algo','todo pri','tarea:'+U.dia+':','style="margin-top:12px"')}</section>
+  ${atras.length?`<section><h2>Sin hacer de días anteriores</h2>${atras.slice(-10).map(d=>grupo(d,tarDe(d))).join('')}</section>`:''}
+  <section><h2>Próximos días</h2>${fut.map(d=>grupo(d,tarDe(d))).join('')||'<p class="sub" style="margin-top:6px">Nada pendiente. Toca un día del calendario para apuntar algo.</p>'}</section>`];
+},
 macros(seg){
   const a=aj(),wd=ds(ymd());
   return[seg+`<h1>Mis macros</h1><p class="sub" style="margin-top:4px">Toca un día para elegir su rutina de macros.</p><div style="margin-top:8px">${DIAS.map((n,i)=>{const t=tipoDe(a,a.plan[i]?.tipo),o=objTx(objT(a,t?.id));return`<div class="li dsem ${i===wd?'hoy':''}"><b aria-hidden="true">${n==='Miércoles'?'X':n[0]}</b>${b('dlg',`<b>${n}</b>${i===wd?'<span class="sub"> · Hoy</span>':''}<br><span class="sub" style="color:${t?'#fff':'var(--luz)'}">${t?esc(t.n):'Elegir rutina'}</span>${o?`<br><span class="sub num">${o}</span>`:''}`,'txt','semMac:'+i)}${svg('der')}</div>`}).join('')}</div>`,
@@ -255,7 +287,7 @@ diario(){
    <section><h2 style="margin-bottom:10px">Días anteriores</h2><input id="dBusca" type="search" placeholder="Buscar en mi diario" aria-label="Buscar en mi diario" value="${esc(U.busca)}"><div id="dLista">${listaDiario(q)}</div></section>`];
 },
 ajustes(){
-  const a=aj(),o=a.obj,ve=[...DISCOS.map(x=>[x[0],'Disco de '+x[1].toLowerCase()]),['entreno','Entreno y deporte'],['registros','Pasos, sueño, peso y registros'],['notas','Diario']];
+  const a=aj(),o=a.obj,ve=[...DISCOS.map(x=>[x[0],'Disco de '+x[1].toLowerCase()]),['entreno','Entreno y deporte'],['registros','Pasos, sueño, peso y registros'],['tareas','Cosas que hacer'],['notas','Diario']];
   const ob=[['kcal','Calorías',x=>f(x)+' kcal'],['p','Proteína',x=>f(x)+' g'],['c','Hidratos',x=>f(x)+' g'],['g','Grasa',x=>f(x)+' g'],['pasos','Pasos',x=>f(x)],['sueno','Sueño',hm],['peso','Peso',x=>f(x,1)+' kg']];
   return[`<div class="fila">${bi('ajSal','izq','Volver')}<div style="flex:1"><h1>Ajustes</h1></div></div>`,
   `<section><h2>Macros de cada día</h2><p class="sub" style="margin:4px 0 12px">Tus rutinas de macros y tu semana están en Comida.</p>${b('irMac','Abrir mis macros','todo')}</section>
@@ -263,6 +295,7 @@ ajustes(){
   <section><div class="fila"><h2>Mis comidas del día</h2>${b('dlg','Añadir','lin','momento:')}</div>${a.momentos.map((m,i)=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="momento:${m.id}"><b>${esc(m.n)}</b></button>${i?bi('momSube','sub','Subir '+m.n,i):''}</div>`).join('')}</section>
   <section><div class="fila"><h2>Mis registros</h2>${b('dlg','Añadir','lin','registro:')}</div>${a.registros.map(r=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="registro:${r.id}"><b>${esc(r.n)}</b><br><span class="sub">${esc(r.u)}${r.meta?', objetivo '+f(r.meta,2):''}</span></button></div>`).join('')||'<p class="sub">Lo que quieras seguir cada día: agua, cintura, creatina, cardio…</p>'}</section>
   <section><h2>Qué ver en Hoy</h2>${ve.map(([k,n])=>`<label class="chk"><input type="checkbox" data-ver="${k}" id="ver-${k}" ${a.ocultos.includes(k)?'':'checked'}>${n}</label>`).join('')}</section>
+  <section><h2>Atajos del iPhone</h2><p class="sub" style="margin-top:4px">Para que suenen alarmas y para traer tus pasos de Salud. Se crean una vez.</p>${Object.entries(ATAJOS).map(([k,x])=>`<div class="li"><button type="button" class="txt" data-a="atajo" data-v="${k}"><b>${x.t}</b><br><span class="sub">${atOk(k)?'Listo':'Sin crear: ver los pasos'}</span></button>${svg('der')}</div>`).join('')}</section>
   <section class="pila"><h2>Copia de mis datos</h2><p class="sub">Un archivo con todo lo apuntado. Sirve para guardarlo o pasarlo a otro móvil.</p>${b('exporta','Guardar copia','todo')}<label for="impo">Cargar una copia<input type="file" id="impo" accept=".json,application/json"></label></section>
   <section><h2>De dónde salen los macros</h2><p class="sub" style="margin-top:6px">La lista de alimentos usa valores por 100 g de USDA FoodData Central (SR Legacy), del Departamento de Agricultura de EE. UU. Sus hidratos incluyen la fibra; las etiquetas españolas la ponen aparte. En productos envasados, usa la etiqueta y créalos en Mis alimentos.</p></section>`];
 }};
@@ -304,7 +337,7 @@ function pinta(){
   const[c,m,fin]=V[U.tab]();document.body.dataset.v=U.tab==='entreno'&&U.ses?'sesion':U.tab;$('#cab').innerHTML=`<div class="w">${c}</div>`;$('#vista').innerHTML=m;
   $('#nav').innerHTML=TABS.map(([k,n])=>b('tab',svg(k)+n,'',k,U.tab===k?'aria-current="page"':'')).join('');fin?.();
 }
-const ocupado=()=>$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+const ocupado=()=>!!AN||$('#dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 const pintaSiPuede=()=>ocupado()?sucio=true:pinta();
 addEventListener('focusout',()=>setTimeout(()=>sucio&&!ocupado()&&pinta(),50));
 const ve=t=>{vuelca();U.tab=t;pinta();scrollTo(0,0);if(matchMedia('(prefers-reduced-motion:no-preference)').matches)for(const e of[$('#cab .w'),$('#vista')])e?.animate?.([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})};
@@ -361,8 +394,21 @@ tipo(arg){const[id,dd]=arg.split('@'),a=aj(),x=tipoDe(a,id),mo=a.momentos;return
 semMac(i){const a=aj();return{t:'Macros del '+DIAS[i].toLowerCase(),h:`<p class="sub">Se repite cada ${DIAS[i].toLowerCase()}. Para cambiar solo una fecha, hazlo desde Hoy.</p>${selMac(a.plan[i]?.tipo)}`,fin:planVer,ok(){return ajPon({plan:{...a.plan,[i]:{dep:[],...a.plan[i],tipo:val('wT')||null}}})}}},
 hoyPlan(){return{t:esc(larga(U.dia)),h:`<p class="sub">Cambia solo este día. Tu semana sigue igual.</p>${planF(planDe(U.dia))}`,fin(){pPinta();planVer()},ok(){const p=planLee();return!!p&&diaPon({plan:p})},delB:'Como mi semana',delT:'Volverá a lo que marca tu semana. Toca otra vez para confirmar.',del:dia(U.dia).plan&&(()=>{const{plan,...r}=dia(U.dia);pon('dias',U.dia,r)})}},
 dep(k){const l=depDe(U.dia),x=l.find(y=>y.id===k),p=x?null:planDe(U.dia).dep.find(y=>'p-'+y.id===k),v=x||p;return{t:x||p?'Deporte':'Añadir deporte',h:`<p class="sub">${esc(larga(U.dia))}</p>${campo('hN','Deporte',v?.n,'list="dps" placeholder="Natación"')}${dDep()}<div class="g2">${cn('hM','Minutos',v?.min)}${cn('hK','Distancia (km, si quieres)',x?.km)}</div><label for="hO">Notas<textarea id="hO" rows="2" style="min-height:70px">${esc(x?.nota||'')}</textarea></label>`,okT:x?'':'Guardar como hecho',ok(){const v=lee('hM','hK');if(!v||!pide('hN','Escribe qué deporte es.')||!pide('hM','Pon los minutos.'))return false;const n={id:x?.id||uid(),pl:x?.pl||p?.id||null,n:val('hN'),min:Math.round(v.hM),km:v.hK,nota:val('hO')};return diaPon({dep:x?l.map(y=>y.id===x.id?n:y):[...l,n]})},del:x&&(()=>diaPon({dep:l.filter(y=>y.id!==x.id)}))}},
-pasos(){return{t:'Pasos',h:`${campo('xP','Pasos de este día',S.pasos[U.dia]?.n,'inputmode="numeric" placeholder="Escribe o pega el número"')}${!self.claude?.use&&navigator.clipboard?.readText?b('pega','Pegar los pasos copiados','todo'):''}
- <details><summary>Traerlos de Salud con un toque</summary><div class="sub pila"><p>El iPhone no deja que una web lea Salud, pero tu app Atajos sí puede. Crea un atajo una sola vez:</p><p>1. Busca la acción de buscar muestras de salud. Tipo: Pasos. Fecha de inicio: hoy.<br>2. Añade la de calcular estadísticas y elige Suma.<br>3. Añade la de copiar al portapapeles.</p><p>Después: toca el atajo, vuelve aquí y pega. Si usas Apple Watch, filtra por una sola fuente en el paso 1; si no, puede contar dos veces los mismos pasos. Comprueba el primer día que coincide con Salud.</p></div></details>`,ok(){const t=val('xP'),n=enteroDe(t);if(t&&n==null){toast('Ese número no es válido.');return false}return pon('pasos',U.dia,{n})}}},
+pasos(){const hoy=U.dia===ymd();return{t:'Pasos',h:`${campo('xP','Pasos de este día',S.pasos[U.dia]?.n,'inputmode="numeric" placeholder="Escribe o pega el número"')}${hoy?b('andar','Empezar a andar','todo pri'):''}
+ ${hoy?'<p class="sub">Cuenta con el sensor del iPhone y suma a los pasos de hoy. Necesita la app abierta y la pantalla encendida: con la pantalla apagada, Apple no deja contar a una web.</p>':''}
+ <details><summary>Traer el total del día desde Salud</summary><div class="pila">${hoy?b('salud','1. Traerlos de Salud','todo'):''}${!self.claude?.use&&navigator.clipboard?.readText?b('pega',hoy?'2. Pegar los pasos copiados':'Pegar los pasos copiados','todo'):''}
+ <p class="sub">El iPhone cuenta tus pasos todo el día, también con la app cerrada, y los guarda en Salud. Un atajo tuyo los copia y aquí los pegas. ${atOk('pasos')?'':'La primera vez te enseño a crearlo. '}Al pegarlos sustituyen a los que hubiera, no se suman.</p></div></details>`,ok(){const t=val('xP'),n=enteroDe(t);if(t&&n==null){toast('Ese número no es válido.');return false}return pon('pasos',U.dia,{n})}}},
+tarea(v){const[d,id]=v.split(':'),x=(dia(d).tareas||[]).find(t=>t.id===id);return{t:x?'Cambiar':'Apuntar algo',h:`${campo('tT','Qué tienes que hacer',x?.t,'placeholder="Comprar creatina" maxlength="200"')}<div class="g2"><label for="tD">Día<input type="date" id="tD" value="${esc(d)}"></label><label for="tH">Hora (si quieres)<input type="time" id="tH" value="${esc(x?.h||'')}"></label></div><label class="chk"><input type="checkbox" id="tA">Que me avise el iPhone a esa hora</label><p class="sub">Si es en las próximas 24 horas, crea una alarma en Reloj. Si es más adelante, un recordatorio.</p>`,
+  ok(){if(!pide('tT','Escribe qué tienes que hacer.'))return false;const D2=val('tD')||d,h=val('tH')||null,al=$('#tA').checked;
+   if(al&&!h){$('#tH').focus();toast('Pon la hora del aviso.');return false}
+   if(al&&tarHora(D2,h)<=Date.now()){$('#tH').focus();toast('Esa hora ya ha pasado.');return false}
+   const n={...x,id:x?.id||uid(),t:val('tT'),h,ok:x?.ok||false};
+   if(D2!==d&&x&&tarPon(d,(dia(d).tareas||[]).filter(t=>t.id!==id))===false)return false;
+   const l=(dia(D2).tareas||[]).filter(t=>t.id!==n.id);if(tarPon(D2,[...l,n])===false)return false;
+   if(al)tarAvisa(D2,n)},
+  ...(x?{del(){tarPon(d,(dia(d).tareas||[]).filter(t=>t.id!==id))},delT:'Toca otra vez para borrar. Si le pusiste alarma, quítala también en el iPhone.'}:{})}},
+atajo(k){const x=ATAJOS[k];return{t:x.t,h:`<p>${x.q}</p><p class="sub">Créalo una sola vez en la app Atajos del iPhone:</p><ol class="pasos"><li>Abre Atajos y toca + para crear uno nuevo.</li>${x.p.map(p=>`<li>${p}</li>`).join('')}<li>Ponle este nombre, igual: <b>${x.n}</b></li></ol><p class="sub">Los nombres de las acciones pueden cambiar un poco según tu versión de iOS. La primera vez, el iPhone te pedirá permiso.</p>`,okT:AT?.k===k?'Ya lo tengo: usarlo':'Ya lo tengo',
+  ok(){const p=AT?.k===k?AT:null;AT=null;if(!atOk(k)&&ajPon({atajos:[...(aj().atajos||[]),k]})===false)return false;if(p){lanza(k,p.t);if(k==='pasos'){ventana('pasos');return}}}}},
 peso(){return{t:'Peso',h:cn('xW','Peso (kg)',dia(U.dia).peso),ok(){const v=lee('xW');return v&&diaPon({peso:v.xW})}}},
 sueno(){const s=dia(U.dia).sueno||{};return{t:'Sueño',h:`<p class="sub">La noche que acaba el ${esc(larga(U.dia).toLowerCase())}.</p><div class="g2">${campo('zA','Me acosté',s.a,'type="time"')}${campo('zL','Me levanté',s.l,'type="time"')}</div>${cn('zH','Horas dormidas',s.h)}<p class="sub">Se calculan con las dos horas. Corrígelas si tardaste en dormirte.</p><label for="zQ">Calidad<select id="zQ"><option value="">Sin valorar</option>${[1,2,3,4,5].map(n=>`<option ${s.q===n?'selected':''}>${n}</option>`).join('')}</select></label>`,ok(){const v=lee('zH');if(!v)return false;if(v.zH>24){toast('No pueden ser más de 24 horas.');return false}const vacio=v.zH==null&&!val('zA')&&!val('zL')&&!val('zQ');return diaPon({sueno:vacio?null:{a:val('zA'),l:val('zL'),h:v.zH,q:+val('zQ')||null}})}}},
 reg(id){const r=aj().registros.find(x=>x.id===id);return r&&{t:esc(r.n),h:cn('xR',esc(r.u||'Valor'),dia(U.dia).reg?.[id]),ok(){const v=lee('xR');return v&&diaPon({reg:{...dia(U.dia).reg,[id]:v.xR}})}}},
@@ -410,6 +456,22 @@ const cierra=()=>{$('#dlg').close();if(!$('#toast').showPopover)document.body.ap
 $('#dlg').addEventListener('close',()=>{if($('#dlg').open)return;limpia();if(sucio)pinta()});
 $('#dlgF').addEventListener('submit',e=>{e.preventDefault();const w=VE;if(w&&w.ok()!==false&&VE===w)cierra()});
 
+/* ───────── cuentapasos ───────── */
+let AN=null;
+const anGuarda=()=>{if(AN&&AN.c!==AN.g){AN.g=AN.c;pon('pasos',AN.d,{n:AN.base+AN.c})}};
+const anPinta=()=>{if(!AN)return;$('#anN').textContent=f(AN.c);const s=Math.floor((Date.now()-AN.t0)/1000);$('#anT').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · hoy llevas ${f(AN.base+AN.c)}`};
+async function andar(){
+  let m;try{m=await Podometro.empieza(c=>{if(!AN||c===AN.c)return;AN.c=c;anPinta();if(c-AN.g>=20)anGuarda()})}
+  catch(e){Podometro.para();toast(e.message==='sin sensor'?'Este aparato no tiene sensor de movimiento.':'Sin permiso de movimiento no puedo contar. Cierra la app, ábrela y acepta el permiso.');return}
+  const d=ymd();AN={d,base:pasosDe(d)||0,c:0,g:0,t0:Date.now()};cierra();$('#andar').hidden=false;$('#anA').textContent=m.fija?'Deja la pantalla encendida. Puedes guardarte el móvil en el bolsillo.':'Tu iPhone puede apagar la pantalla y dejaría de contar. Evítalo en Ajustes, Pantalla y brillo, Bloqueo automático.';anPinta();$('#anX').focus();
+  const este=AN;setTimeout(()=>{if(AN===este&&!m.vivo())$('#anA').textContent='No llega señal del sensor. Para y vuelve a empezar.'},3000);
+}
+function anPara(){if(!AN)return;Podometro.para();anGuarda();const c=AN.c;AN=null;$('#andar').hidden=true;pinta();toast(c?f(c)+' pasos sumados':'No se ha contado ningún paso.')}
+setInterval(anPinta,1000);
+document.addEventListener('visibilitychange',async()=>{if(!AN)return;if(document.hidden){anGuarda();AN.off=Date.now()}else{const s=Math.round((Date.now()-(AN.off||Date.now()))/1000);await Podometro.despierta();if(s>2)$('#anA').textContent=`La pantalla ha estado apagada ${s<60?s+' s':Math.round(s/60)+' min'}: esos pasos no se han contado.`}});
+addEventListener('pagehide',anGuarda);
+{let t;const x=$('#anX'),fin=()=>{clearTimeout(t);x.classList.remove('va')};x.addEventListener('pointerdown',()=>{x.classList.add('va');t=setTimeout(()=>{fin();anPara()},900)});for(const e of['pointerup','pointercancel','pointerleave'])x.addEventListener(e,fin);x.addEventListener('contextmenu',e=>e.preventDefault());x.addEventListener('click',e=>{if(!e.detail)anPara()})}
+
 /* ───────── cronómetro de descanso ───────── */
 let cF=0;
 function crono(s){cF=s?Date.now()+s*1000:0;cPinta()}
@@ -420,9 +482,12 @@ setInterval(()=>{const e=S.entrenos[U.ses];if(e&&!e.fin&&$('#pM'))$('#pM').textC
 /* ───────── acciones ───────── */
 const ses=fn=>{const s=copia(S.entrenos[U.ses]);fn(s);clearTimeout(esp['entrenos/'+U.ses]?.t);delete esp['entrenos/'+U.ses];pon('entrenos',U.ses,s)};
 const ACC={
- tab:v=>{if(v==='entreno'&&U.tab==='entreno')U.ses=null;U.com='dia';ve(v)},dia:v=>{vuelca();U.dia=mas(U.dia,+v);pinta()},diaHoy:()=>{vuelca();U.dia=ymd();pinta()},irDia:v=>{vuelca();U.dia=v;pinta();scrollTo(0,0)},
+ tab:v=>{if(v==='entreno'&&U.tab==='entreno')U.ses=null;U.com='dia';U.mes=U.dia.slice(0,7);ve(v)},dia:v=>{vuelca();U.dia=mas(U.dia,+v);pinta()},diaHoy:()=>{vuelca();U.dia=ymd();pinta()},irDia:v=>{vuelca();U.dia=v;pinta();scrollTo(0,0)},
  ajustes:()=>{U.antes=U.tab;ve('ajustes')},ajSal:()=>ve(U.antes||'hoy'),dlg:v=>ventana(v),cierra,
  disco:v=>v==='pasos'||v==='sueno'?ventana(v):ACC.tab('comida'),
+ tarOk:v=>{const[d,id]=v.split(':');tarPon(d,(dia(d).tareas||[]).map(x=>x.id===id?{...x,ok:!x.ok}:x));pinta()},
+ tarAl:v=>{const[d,id]=v.split(':'),x=(dia(d).tareas||[]).find(x=>x.id===id);if(x)tarAvisa(d,x)},
+ atajo:k=>{AT=null;ventana('atajo:'+k)},salud:()=>lanza('pasos'),andar,irAg:()=>{U.mes=U.dia.slice(0,7);ve('agenda')},agHoy:()=>{U.dia=ymd();U.mes=U.dia.slice(0,7);pinta()},
  borra(_,e){if(e.dataset.seguro){VE.del();cierra()}else{e.dataset.seguro=1;e.textContent=VE.delB?'Confirmar':'Sí, borrar';toast(VE.delT||'Toca otra vez para borrar.')}},
  regMas:v=>{diaPon({reg:{...dia(U.dia).reg,[v]:(dia(U.dia).reg?.[v]||0)+1}});pinta()},
  empieza:v=>{if(abierto())return toast('Termina antes el entreno que tienes a medias.');const r=S.rutinas[v],id=uid();if(pon('entrenos',id,{fecha:ymd(),inicio:Date.now(),fin:null,rut:v||null,nombre:r?.nombre||'Entreno libre',nota:'',ejs:(r?.ejercicios||[]).map(nuevaSes)})){U.ses=id;ve('entreno')}},
@@ -443,7 +508,7 @@ const ACC={
  rCopia(id){const n=val('rN');RC=copia(R);ventana('rutina:');$('#rN').value=n+' 2';DIAS.forEach((_,i)=>$('#rw'+i).checked=false);$('#rN').focus();toast('Copia lista: cambia lo que quieras y guarda.')},
  rMas(){let e=val('rE');const nu=val('rNu');if(!e&&nu){e=ejLista().find(x=>norm(x.nombre)===norm(nu))?.id;if(!e){e=uid();if(!pon('ejercicios',e,{nombre:nu,grupo:'',tipo:'kg'}))return}$('#rNu').value=''}if(!e)return toast('Elige un ejercicio o escribe uno nuevo.');const u=R[R.length-1];R.push({ej:e,nombre:S.ejercicios[e].nombre,series:u?.series||3,reps:'',descanso:u?.descanso||''});$('#rE').value='';rPinta()},
  rQuita:i=>{R.splice(i,1);rPinta()},rSube:i=>{i=+i;[R[i-1],R[i]]=[R[i],R[i-1]];rPinta()},
- elige:v=>{aElige(v);$('#aG').focus()},otro:()=>{A=null;$('#aB').hidden=false;$('#aD').hidden=true},async pega(){try{const n=enteroDe(await navigator.clipboard.readText());if(n==null)return toast('Lo copiado no es un número.');$('#xP').value=n}catch{toast('No se ha podido pegar. Mantén pulsado el campo y toca Pegar.')}},racion:v=>{$('#aG').value=f(+v,1).replace(/\./g,'');aVer()},crea:m=>{PRE=null;ventana('alimento:@'+m)},escanea:m=>ventana('escanea:'+m),
+ elige:v=>{aElige(v);$('#aG').focus()},otro:()=>{A=null;$('#aB').hidden=false;$('#aD').hidden=true},async pega(){try{const n=enteroDe(await navigator.clipboard.readText());if(n==null)return toast('Lo copiado no es un número.');$('#xP').value=n;$('#dlgF .pie .pri').click();toast(f(n)+' pasos guardados')}catch{toast('No se ha podido pegar. Mantén pulsado el campo y toca Pegar.')}},racion:v=>{$('#aG').value=f(+v,1).replace(/\./g,'');aVer()},crea:m=>{PRE=null;ventana('alimento:@'+m)},escanea:m=>ventana('escanea:'+m),
  async camara(){const m=vk.split(':')[1]||'';$('#cB').hidden=true;$('#cV').hidden=false;try{await Escaner.camara($('#cVi'),c=>codigo(c,m))}catch(e){if(!$('#cV'))return;$('#cV').hidden=true;$('#cE').textContent=e?.name==='NotFoundError'?'No se encuentra ninguna cámara. Usa una foto o escribe el número.':'La cámara en directo no está disponible aquí. Haz una foto del código o escribe el número.'}},directo:m=>ventana('directo:'+m),
  repite:m=>{const l=itemsDe(mas(U.dia,-1)).filter(x=>x.m===m).map(x=>({...x,id:uid()}));pon('comidas',U.dia,{items:[...itemsDe(U.dia),...l]});pinta()},
  rango:v=>{U.rango=+v;pinta()},
