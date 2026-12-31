@@ -111,7 +111,7 @@ const ejLista=()=>Object.entries(S.ejercicios).map(([id,e])=>({id,...e})).sort((
 const rutLista=()=>Object.entries(S.rutinas).map(([id,e])=>({id,...e})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 
 /* ───────── vistas ───────── */
-const U={tab:'hoy',com:'dia',dia:ymd(),ses:null,rango:30,gEj:'',gMet:'max',busca:''};
+const U={tab:'hoy',com:'dia',mes:'',dia:ymd(),ses:null,rango:30,gEj:'',gMet:'max',busca:''};
 let hoyVisto=ymd();
 const TABS=[['hoy','Hoy'],['entreno','Entreno'],['comida','Comida'],['avances','Avances'],['diario','Diario']];
 const b=(a,t,cl='',v='',extra='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${cl}" ${extra}>${t}</button>`;
@@ -121,6 +121,12 @@ const play=(a,v,l)=>b(a,svg('play'),'play',v,`aria-label="${esc(l)}"`);
 const cabT=(t,s='')=>`<div class="fila"><div><h1>${t}</h1>${s?`<p class="sub">${s}</p>`:''}</div>${bi('ajustes','aj','Ajustes')}</div>`;
 
 const pildora=()=>{const t=tipoDe(ajEn(U.dia),planDe(U.dia).tipo);return`<div style="text-align:center;margin-top:6px">${b('dlg',`${t?'Macros: '+esc(t.n):'Sin rutina de macros'}<span class="sub"> · ${dia(U.dia).plan?'solo este día':'Cambiar'}</span>`,'pil','hoyPlan',`aria-label="Rutina de macros: ${t?esc(t.n):'sin poner'}. Cambiar este día"`)}</div>`};
+// Rueda de calorías (vuelta entera = 100 % del objetivo) con una barra por macro. En blanco, lo que pasa del objetivo
+const MACS=[['p','Proteína','#3987e5'],['c','Hidratos','#199e70'],['g','Grasa','#c98500']];
+const macD=d=>({t:suma(itemsDe(d)),o:objDe(d),n:itemsDe(d).length});
+const macTx=({t,o,n})=>n?[`${f(t.kcal)}${o.kcal?' de '+f(o.kcal):''} kcal`,...MACS.map(([k,m])=>`${m} ${f(t[k])}${o[k]?' de '+f(o[k]):''} g`)].join(', '):'nada apuntado';
+const aro=({t,o})=>{const R=44,C=2*Math.PI*R,q=k=>o[k]?t[k]/o[k]:0,arc=(v,c)=>v>0?`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${c}" stroke-width="9" stroke-dasharray="${C*Math.min(1,v)} ${C}" transform="rotate(-90 50 50)"/>`:'',K=q('kcal');
+  return`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" fill="none" stroke="#3a3a3a" stroke-width="9"/>${arc(K,'var(--luz)')}${arc(K-1,'#fff')}${MACS.map(([k,,c],i)=>{const x=24+i*19,H=44,v=q(k),a=Math.min(1,v)*H,z=Math.min(1,Math.max(0,v-1))*H;return`<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="${c}" fill-opacity=".22"/>${a?`<rect x="${x}" y="${72-a}" width="14" height="${a}" rx="${Math.min(2.5,a/2)}" fill="${c}"/>`:''}${z?`<rect x="${x}" y="28" width="14" height="${Math.max(3,z)}" rx="1.5" fill="#fff"/>`:''}<rect x="${x}" y="28" width="14" height="${H}" rx="2.5" fill="none" stroke="${c}" stroke-width="2"/>`}).join('')}</svg>`};
 const DISCOS=[['p','Proteína','rojo',170],['c','Hidratos','azul',170],['g','Grasa','ama',145],['pasos','Pasos','verde',125],['sueno','Sueño','blanco',105]];
 const V={
 hoy(){
@@ -129,7 +135,7 @@ hoy(){
   const txt={p:f(m.p)+' g',c:f(m.c)+' g',g:f(m.g)+' g',pasos:f(val.pasos),sueno:hm(val.sueno).replace(' min','')};
   const met={p:o.p&&f(o.p)+' g',c:o.c&&f(o.c)+' g',g:o.g&&f(o.g)+' g',pasos:o.pasos&&f(o.pasos),sueno:o.sueno&&hm(o.sueno).replace(' min','')};
   const D=DISCOS.filter(x=>ve(x[0]));
-  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:42px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
+  const cab=`<div class="fila" style="margin-bottom:14px"><div class="marca">Mi <span>gimnasio</span></div>${bi('irCal','hoy','Calendario de macros')}${bi('ajustes','aj','Ajustes')}</div>`+navDia()+pildora()+`<div style="margin-top:14px"><span class="big" style="font-size:42px">${f(m.kcal)}</span> <span class="sub">kcal${o.kcal?` de ${f(o.kcal)}`:''}</span></div>`+
    (D.length?`<div class="barra">${D.map(([k,n,c,h])=>`<button type="button" class="disco" data-a="disco" data-v="${k}" style="height:${h}px" aria-label="${n}: ${txt[k]}${met[k]?' de '+met[k]:''}"><i style="height:${o[k]&&val[k]?Math.min(100,val[k]/o[k]*100):0}%"></i></button>`).join('')}</div><div class="pies">${D.map(([k,n])=>`<div>${n}<b class="num">${txt[k]}</b>${met[k]?'de '+met[k]:''}</div>`).join('')}</div>`:'')+
    (Object.values(o).some(Boolean)?'':`<p style="margin-top:14px">${b('irMac','Poner mis macros','pri')}</p>`);
   const nR=x=>x.ejercicios.length,act=abierto(),pl=planDe(U.dia),rid=pl.rut,r=S.rutinas[rid],dh=depDe(U.dia),dp=pl.dep.filter(x=>!dh.some(y=>y.pl===x.id)),he=hechos().filter(e=>e.fecha===U.dia);
@@ -177,14 +183,31 @@ sesion(){
   `<div class="pila">${b('dlg','Añadir ejercicio','todo','sesEj')}${e.nota?`<p style="white-space:pre-wrap">${esc(e.nota)}</p>`:''}${e.fin?b('dlg','Borrar este entreno','lin','borraSes'):b('dlg','Terminar entreno','pri todo','terminar')+b('dlg','Descartar entreno','lin gris','borraSes')}</div>`];
 },
 comida(){
-  const seg=`<div class="seg" style="margin:0 0 16px" role="group" aria-label="Qué ver">${[['dia','Mi día'],['plan','Mis macros']].map(([k,n])=>b('com',n,'',k,`style="flex:1" aria-pressed="${U.com===k}"`)).join('')}</div>`;
+  const seg=`<div class="seg" style="margin:0 0 16px" role="group" aria-label="Qué ver">${[['dia','Mi día'],['cal','Calendario'],['plan','Mis macros']].map(([k,n])=>b('com',n,'',k,`style="flex:1 1 auto;padding-inline:6px" aria-pressed="${U.com===k}"`)).join('')}</div>`;
   if(U.com==='plan')return V.macros(seg);
+  if(U.com==='cal')return V.calendario(seg);
   const a=aj(),o=objDe(U.dia),tm=tipoDe(ajEn(U.dia),planDe(U.dia).tipo)?.com,L=itemsDe(U.dia),t=suma(L);
   const con=a.momentos.map(m=>[m,L.filter(x=>x.m===m.id)]);const otros=L.filter(x=>!a.momentos.some(m=>m.id===x.m));if(otros.length)con.push([{id:'',n:'Otros'},otros]);
   const mac=[['kcal','kcal',''],['p','proteína',' g'],['c','hidratos',' g'],['g','grasa',' g']];
   return[seg+navDia()+pildora()+`<div class="macro" style="margin-top:14px">${mac.map(([k,n,u])=>`<div><b class="num">${f(t[k])}${u}</b>${n}${o[k]?`<br>${(t[k]<=o[k]?'quedan<br>':'de más<br>')+f(Math.abs(o[k]-t[k]))}`:''}${linea(t[k],o[k])}</div>`).join('')}</div>`+(o.kcal||o.p?'':`<p style="margin-top:12px">${b('com','Poner mis macros','','plan')}</p>`),
   con.map(([m,l])=>{const s=suma(l),q=tm?.[m.id],de=k=>q?.[k]!=null?' de '+f(q[k]):'',ay=!l.length&&itemsDe(mas(U.dia,-1)).some(x=>x.m===m.id);return`<section class="caja" style="margin-bottom:0"><div class="fila"><div><h2>${esc(m.n)}</h2>${l.length||q?`<p class="sub num" style="white-space:normal">${l.length?f(s.kcal)+' kcal · ':''}P ${f(s.p)}${de('p')} · H ${f(s.c)}${de('c')} · G ${f(s.g)}${de('g')}</p>`:''}</div>${ay?b('repite','Como ayer','lin gris',m.id):''}${m.id?b('dlg','Añadir','','comer:'+m.id):''}</div>${l.map(x=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="item:${x.id}"><b>${esc(x.n)}</b>${x.gr!=null?' '+f(x.gr,1)+'\u00a0g':''}<br><span class="sub num">P ${f(x.p,1)} · H ${f(x.c,1)} · G ${f(x.g,1)}</span></button><span class="num">${f(x.kcal)} kcal</span></div>`).join('')}</section>`}).join('')+
   `<section style="margin-top:34px"><div class="fila"><h2>Mis alimentos</h2><div style="flex:none">${b('dlg','Escanear','lin','escanea:')}${b('dlg','Nuevo','lin','alimento:')}</div></div>${Object.entries(S.alimentos).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([id,x])=>`<div class="li"><button type="button" class="txt" data-a="dlg" data-v="alimento:${id}"><b>${esc(x.n)}</b><br><span class="sub num">Por 100 g: ${f(x.kcal)} kcal · P ${f(x.p,1)} · H ${f(x.c,1)} · G ${f(x.g,1)}</span></button></div>`).join('')||'<p class="sub">Copia la etiqueta de lo que compras y lo tendrás siempre a mano.</p>'}</section>`];
+},
+calendario(seg){
+  U.mes||=U.dia.slice(0,7);
+  const h=ymd(),pri=U.mes+'-01',[y,m]=U.mes.split('-').map(Number),nD=new Date(y,m,0).getDate(),l=Array.from({length:nD},(_,i)=>mas(pri,i));
+  const con=l.filter(d=>itemsDe(d).length),me=con.length?suma(con.map(d=>suma(itemsDe(d)))):null,mt=fch(pri).toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const D=macD(U.dia),pas=U.dia<h;
+  const falta=(v,o,u)=>v>o?`${f(v-o)}${u} de más`:v===o?'justo':D.n||!pas?`${pas?'te quedaste a':'te quedan'} ${f(o-v)}${u}`:'sin apuntar';
+  return[seg+`<div class="fila">${bi('mes','izq','Mes anterior',-1)}<h1 style="font-size:20px;text-align:center;flex:1" aria-live="polite">${mt[0].toUpperCase()+mt.slice(1)}</h1>${bi('mes','der','Mes siguiente',1)}</div>
+   <div class="cal" style="margin-top:12px">${DIAS.map(n=>`<span class="sub" aria-hidden="true">${n==='Miércoles'?'X':n[0]}</span>`).join('')}${'<i></i>'.repeat(ds(pri))}${l.map(d=>{const x=macD(d);return`<button type="button" data-a="calDia" data-v="${d}" class="${d===h?'hoy':''}" aria-pressed="${d===U.dia}" aria-label="${esc(larga(d))}: ${esc(macTx(x))}"><span class="num">${+d.slice(8)}</span>${aro(x)}</button>`}).join('')}</div>`,
+  `<section class="caja" id="calD"><div class="fila"><h2>${esc(larga(U.dia))}</h2>${b('calIr','Ver comidas','lin','','style="flex:none"')}</div>
+   <div class="calg">${aro(D)}</div>
+   <div style="text-align:center"><span class="big" style="font-size:34px">${f(D.t.kcal)}</span> <span class="sub">kcal${D.o.kcal?' de '+f(D.o.kcal):''}</span>${D.o.kcal?`<p class="sub">${f(D.t.kcal/D.o.kcal*100)} % · ${falta(D.t.kcal,D.o.kcal,' kcal')}</p>`:''}</div>
+   <div style="margin-top:12px">${MACS.map(([k,n,c])=>`<div class="li"><i class="pt" style="background:${c}"></i><div><b>${n}</b>${D.o[k]?`<br><span class="sub">${falta(D.t[k],D.o[k],' g')}</span>`:'<br><span class="sub">sin objetivo</span>'}</div><span class="num" style="text-align:right"><b>${f(D.t[k])}</b>${D.o[k]?` de ${f(D.o[k])} g<br><span class="sub">${f(D.t[k]/D.o[k]*100)} %</span>`:' g'}</span></div>`).join('')}</div>
+   ${D.o.kcal&&MACS.every(([k])=>D.o[k])?'':`<div style="margin-top:8px">${b('com','Poner los macros que faltan','','plan')}</div>`}</section>
+  <section><h2>Cómo se lee</h2><p class="sub" style="margin-top:6px">La rueda son las calorías: la vuelta entera es el 100\u00a0% de tu objetivo de ese día. Cada barra es un macro y se llena según lo que llevas. En blanco, lo que te pasas.</p><div class="ley">${MACS.map(([,n,c])=>`<span><i class="pt" style="background:${c}"></i>${n}</span>`).join('')}<span><i class="pt" style="background:none;border:3px solid var(--luz)"></i>Calorías</span></div></section>
+  ${me?`<section><h2>Media del mes</h2><div class="blo" style="margin-top:12px">${[['Calorías',me.kcal,' kcal'],...MACS.map(([k,n])=>[n,me[k],' g'])].map(([n,v,u])=>`<div><span class="sub">${n}</span><b class="v num">${f(v/con.length)+u}</b></div>`).join('')}</div><p class="sub" style="margin-top:8px">Media de ${con.length===1?'1 día con comidas apuntadas':con.length+' días con comidas apuntadas'}.</p></section>`:''}`];
 },
 macros(seg){
   const a=aj(),wd=ds(ymd());
@@ -412,7 +435,9 @@ const ACC={
  diaTipo(){const k=/^sem(ana|Mac):/.test(vk)?vk.split(':')[1]:'hoy',t=val('wT');if(VE.ok()!==false)ventana('tipo:'+t+'@'+(t?'':k))},
  repTotal(){const t=repSuma();['oP','oC','oG'].forEach((i,n)=>$('#'+i).value=f(t[n],2).replace(/\./g,''));$('#oK').value=Math.round(t[0]*4+t[1]*4+t[2]*9);objK();repVer();toast('Total puesto con la suma')},
  tCopia(){const F=$$('#dlgF input[id]').filter(e=>e.type!=='checkbox').map(e=>[e.id,e.id==='yN'?e.value+' 2':e.value]);ventana('tipo:',{f:F});if(F.some(([i,v])=>/^k[pcg]\d/.test(i)&&v))$('#dlgF details').open=true;$('#yN').focus();toast('Copia lista: cambia lo que quieras y guarda.')},
- com:v=>{U.com=v;pinta();scrollTo(0,0)},irMac:()=>{U.com='plan';ve('comida')},
+ com:v=>{U.com=v;U.mes=U.dia.slice(0,7);pinta();scrollTo(0,0)},irMac:()=>{U.com='plan';ve('comida')},
+ irCal:()=>{U.com='cal';U.mes=U.dia.slice(0,7);ve('comida')},mes:v=>{const[y,m]=U.mes.split('-').map(Number);U.mes=ymd(new Date(y,m-1+ +v,1,12)).slice(0,7);pinta()},
+ calDia:v=>{U.dia=v;pinta();$(`[data-v="${v}"]`)?.focus({preventScroll:true});$('#calD').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},calIr:()=>{U.com='dia';pinta();scrollTo(0,0)},
  depOk(v){const p=planDe(U.dia).dep.find(x=>x.id===v);if(!p)return;if(!p.min)return ventana('dep:p-'+v);diaPon({dep:[...depDe(U.dia),{id:uid(),pl:p.id,n:p.n,min:p.min}]});pinta();toast(p.n+' apuntado')},
  rCopia(id){const n=val('rN');RC=copia(R);ventana('rutina:');$('#rN').value=n+' 2';DIAS.forEach((_,i)=>$('#rw'+i).checked=false);$('#rN').focus();toast('Copia lista: cambia lo que quieras y guarda.')},
  rMas(){let e=val('rE');const nu=val('rNu');if(!e&&nu){e=ejLista().find(x=>norm(x.nombre)===norm(nu))?.id;if(!e){e=uid();if(!pon('ejercicios',e,{nombre:nu,grupo:'',tipo:'kg'}))return}$('#rNu').value=''}if(!e)return toast('Elige un ejercicio o escribe uno nuevo.');const u=R[R.length-1];R.push({ej:e,nombre:S.ejercicios[e].nombre,series:u?.series||3,reps:'',descanso:u?.descanso||''});$('#rE').value='';rPinta()},
